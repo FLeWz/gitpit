@@ -29,7 +29,7 @@ func TestRepoTabsForReaders(t *testing.T) {
 			if w.Code != 200 {
 				continue
 			}
-			for _, want := range []string{`/alice/r/issues">Issues <span class="badge">1</span>`, `/alice/r/merge_requests">Merge requests`, `/alice/r/search">Search`} {
+			for _, want := range []string{`/alice/r/issues"`, `Issues <span class="Counter">1</span>`, `/alice/r/merge_requests"`, `/alice/r/search"`} {
 				if !strings.Contains(body, want) {
 					t.Errorf("%s %s: missing %s", who, p, want)
 				}

@@ -83,7 +83,7 @@ func TestMergeRequestsUI(t *testing.T) {
 	if p := code(b, "GET", "/alice/pub/merge_requests", nil, 200); !strings.Contains(p, "No merge requests found") {
 		t.Fatal("empty list")
 	}
-	if p := code(a, "GET", "/alice/pub/settings", nil, 200); !strings.Contains(p, ">Merge requests <span") {
+	if p := code(a, "GET", "/alice/pub/settings", nil, 200); !strings.Contains(p, "Merge requests <span class=\"Counter\"") {
 		t.Fatal("tab missing while MRs are on")
 	}
 
@@ -201,7 +201,7 @@ func TestMergeRequestsUI(t *testing.T) {
 	if p = code(a, "GET", "/alice/pub/merge_requests/3", nil, 200); strings.Contains(p, "/merge_requests/3/merge") || strings.Contains(p, "/merge_requests/3/comments") || !strings.Contains(p, "read-only") {
 		t.Fatalf("admin read-only view:\n%s", p)
 	}
-	if p = code(a, "GET", "/alice/pub/settings", nil, 200); strings.Contains(p, ">Merge requests <span") {
+	if p = code(a, "GET", "/alice/pub/settings", nil, 200); strings.Contains(p, "Merge requests <span class=\"Counter\"") {
 		t.Fatal("tab still shown with MRs off")
 	}
 }

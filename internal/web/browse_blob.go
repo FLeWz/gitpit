@@ -202,8 +202,10 @@ func (b *bctx) blame(w http.ResponseWriter, r *http.Request) {
 var chromaCSS = sync.OnceValue(func() []byte {
 	f := chromahtml.New(chromahtml.WithClasses(true))
 	var buf bytes.Buffer
+	// light rules must not leak into dark mode (github-dark omits some classes, e.g. punctuation)
+	buf.WriteString("@media not (prefers-color-scheme:dark){")
 	f.WriteCSS(&buf, styles.Get("github"))
-	buf.WriteString("@media (prefers-color-scheme:dark){")
+	buf.WriteString("}@media (prefers-color-scheme:dark){")
 	f.WriteCSS(&buf, styles.Get("github-dark"))
 	buf.WriteString("}")
 	return buf.Bytes()

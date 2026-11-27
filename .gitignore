@@ -1,3 +1,13 @@
 bin/
 .env
 *.test
+.playwright-profile/
+.ui-data/
+ui-tests/node_modules/
+ui-tests/test-results/
+ui-tests/playwright-report/
+ui-tests/screens/
+.playwright-profile-*/
+.ui-data-*/
+ui-tests/out*/
+bin/

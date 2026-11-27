@@ -2,7 +2,7 @@ TEST_DB_NAME  ?= gitpit-test-pg
 TEST_DB_PORT  ?= 54329
 TEST_DB_URL   ?= postgres://gitpit:test@127.0.0.1:$(TEST_DB_PORT)/gitpit?sslmode=disable
 
-.PHONY: build test test-db-up test-db-down dev image image-vm image-runner vet
+.PHONY: ui-dev ui-seed ui-test build test test-db-up test-db-down dev image image-vm image-runner vet
 
 build:
 	go build -o bin/gitpit ./cmd/gitpit
@@ -35,3 +35,13 @@ image-vm:
 
 image-runner:
 	docker build -f docker/Dockerfile --target runner -t gitpit-runner:latest .
+
+# UI dev/test on a throwaway instance (127.0.0.1:13001, DB gitpit_ui, ./.ui-data); needs the test Postgres. See docs/UI.md.
+ui-dev: test-db-up
+	scripts/ui-dev.sh run
+
+ui-seed:
+	scripts/ui-dev.sh seed
+
+ui-test: test-db-up
+	scripts/ui-dev.sh test

@@ -1,0 +1,13 @@
+{
+  "name": "gitpit-ui-tests",
+  "private": true,
+  "description": "Dev/test tooling only: never shipped in the image.",
+  "scripts": {
+    "seed": "node seed.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "@types/node": "^26.6.11"
+  }
+}

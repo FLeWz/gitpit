@@ -78,6 +78,7 @@ func (s *Server) dispatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rp.ViewerAdmin = repo.Can(viewer, rp, repo.Admin)
+	rp.ActiveTab = activeTab(rest)
 	if err := s.Repos.LoadHeader(r.Context(), rp); err != nil {
 		s.Fail(w, r, err)
 		return
@@ -104,4 +105,22 @@ func (s *Server) RequireRepo(a repo.Action, h func(http.ResponseWriter, *http.Re
 			s.Forbidden(w, r)
 		}
 	}
+}
+
+// activeTab maps a repo-relative path to the repotabs entry to highlight.
+func activeTab(rest string) string {
+	first, _, _ := strings.Cut(strings.TrimPrefix(rest, "/"), "/")
+	switch first {
+	case "issues", "labels":
+		return "issues"
+	case "merge_requests":
+		return "mrs"
+	case "pipelines", "jobs", "ci":
+		return "pipelines"
+	case "search":
+		return "search"
+	case "settings":
+		return "settings"
+	}
+	return "code"
 }

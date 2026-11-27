@@ -33,7 +33,8 @@ This file is the build spec and the rulebook for any coding agent working on thi
 | Search | Postgres full-text (`tsvector` + GIN) and `pg_trgm` | Symbol + code search, no extra service |
 | HTTP | `net/http` + stdlib `http.ServeMux` (Go 1.22+ patterns) | No framework |
 | Templates | `html/template`, embedded with `embed` | Server-rendered |
-| Interactivity | htmx + small vanilla JS; one CSS file | No build step |
+| Interactivity | htmx + small vanilla JS | No build step |
+| CSS / icons | Primer CSS 21.5 (vendored `static/primer.css`) + `static/app.css` overrides; Octicons subset embedded in the binary (`icon` template func) | Owner override: no longer "one app.css, no framework". See docs/UI.md |
 | Syntax highlight | `alecthomas/chroma` (server-side) | |
 | Git storage | bare repos on disk, `git` CLI for plumbing | Battle-tested, simple |
 | Git over HTTPS | `git http-backend` (CGI via `net/http/cgi`) behind our auth | Smart HTTP for free |
@@ -244,7 +245,7 @@ git push https://git.example.com/alice/tool.git HEAD:refs/for/main \
  
 ## 9. Web UI (pages)
  
-Style: clean, GitHub-like layout, light + dark (CSS `prefers-color-scheme`). One `app.css`. No CSS framework.
+Style: clean, GitHub-like layout, light + dark (Primer `data-color-mode="auto"`, follows `prefers-color-scheme`). Primer CSS + Octicons vendored (no node/npm at runtime), small `app.css` for Gitpit-specific rules, conventions in docs/UI.md.
  
 | Route | Page |
 |---|---|

@@ -41,6 +41,7 @@ type Repo struct {
 	// Filled by Store.LoadHeader for the repo tabs (zero elsewhere).
 	ViewerAdmin         bool
 	OpenIssues, OpenMRs int
+	ActiveTab           string // set by web.dispatch from the URL: code|issues|mrs|pipelines|search|settings
 }
 
 func (r *Repo) Public() bool { return r.Visibility == "public" }

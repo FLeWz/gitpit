@@ -1,0 +1,98 @@
+// Seeds a throwaway Gitpit (scripts/ui-dev.sh) through its real web forms and git over HTTP. Idempotent-ish: safe to re-run.
+import { request } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+export const BASE = process.env.UI_BASE || 'http://127.0.0.1:13001';
+export const PASS = 'uitest-pass-123';
+const LOG = process.env.UI_LOG || join(process.cwd(), '..', '.ui-data', 'server.log');
+const host = new URL(BASE).host;
+
+async function client() { return request.newContext({ baseURL: BASE }); }
+async function csrf(c) { const t = await (await c.get('/new')).text(); const m = /name="csrf" value="([^"]+)"/.exec(t); if (!m) throw new Error('no csrf'); return m[1]; }
+async function login(c, user) {
+  const r = await c.post('/login', { form: { login: user, password: PASS }, maxRedirects: 0 });
+  return r.status() === 303;
+}
+async function post(c, path, form) {
+  const r = await c.post(path, { form: { csrf: await csrf(c), ...form } });
+  if (r.status() >= 400 && r.status() !== 422) throw new Error(`${path}: ${r.status()}`);
+  return r;
+}
+const git = (dir, ...a) => execFileSync('git', a, { cwd: dir, stdio: 'pipe',
+  env: { ...process.env, GIT_AUTHOR_NAME: 'Ada Dev', GIT_AUTHOR_EMAIL: 'ada@example.com', GIT_COMMITTER_NAME: 'Ada Dev', GIT_COMMITTER_EMAIL: 'ada@example.com', GIT_TERMINAL_PROMPT: '0' } });
+
+async function ensureUser(admin, name, email) {
+  const c = await client();
+  if (await login(c, name)) return c;
+  const inv = await post(admin, '/admin/invites', { email });
+  const link = /(https?:\/\/[^\s<]+\/invite\/[^\s<]+)/.exec(await inv.text())[1];
+  const path = new URL(link).pathname;
+  await c.post(path, { form: { username: name, email, password: PASS } });
+  if (!(await login(c, name))) throw new Error('cannot create ' + name);
+  return c;
+}
+
+async function repoExists(c, owner, name) { return (await c.get(`/${owner}/${name}`)).status() === 200; }
+async function ensureRepo(c, owner, name, vis, extra = {}) {
+  if (await repoExists(c, owner, name)) return false;
+  await post(c, '/new', { name, visibility: vis, description: `${name} (seeded)`, ...extra });
+  return true;
+}
+function push(owner, name, user, dir, ...refs) {
+  git(dir, 'push', '-q', '--force', `http://${user}:${PASS}@${host}/${owner}/${name}.git`, ...refs);
+}
+function write(dir, rel, body) { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), body); }
+
+async function main() {
+  // 1. first admin from the setup URL in the server log
+  const admin = await client();
+  if (!(await login(admin, 'ui_admin'))) {
+    const log = existsSync(LOG) ? readFileSync(LOG, 'utf8') : '';
+    const tok = /setup\?token=([A-Za-z0-9_\-]+)/.exec(log)?.[1];
+    if (!tok) throw new Error('no setup token in ' + LOG + ' (fresh DB needed)');
+    await admin.post('/setup', { form: { token: tok, username: 'ui_admin', email: 'admin@example.com', password: PASS } });
+    if (!(await login(admin, 'ui_admin'))) throw new Error('admin setup failed');
+  }
+  const bob = await ensureUser(admin, 'ui_bob', 'bob@example.com');
+
+  // 2. main demo repo (public): nested dirs, spaces/unicode names, many commits, branch with a slash, tag
+  if (await ensureRepo(admin, 'ui_admin', 'demo', 'public')) {
+    const d = mkdtempSync(join(tmpdir(), 'ui-demo-'));
+    git(d, 'init', '-q', '-b', 'main');
+    write(d, 'README.md', '# Demo project\n\nA **seeded** repository with _markdown_.\n\n## Features\n\n- nested directories\n- `inline code`\n- [a link](https://example.com)\n\n| Name | Value |\n|------|-------|\n| a    | 1     |\n| b    | 2     |\n\n```go\nfunc main() { println("hi") }\n```\n');
+    write(d, 'LICENSE', 'MIT\n');
+    write(d, 'src/main.go', 'package main\n\nfunc main() { println("hello") }\n');
+    write(d, 'src/util/strings.go', 'package util\n\nfunc Up(s string) string { return s }\n');
+    write(d, 'docs/guide/intro.md', '# Intro\n');
+    write(d, 'docs/guide/advanced/deep.md', '# Deep\n');
+    write(d, 'dir with spaces/file with spaces.txt', 'spaces\n');
+    write(d, 'ünï/日本語 ファイル.txt', 'unicode\n');
+    git(d, 'add', '.'); git(d, 'commit', '-qm', 'Initial commit');
+    for (let i = 1; i <= 14; i++) { write(d, 'src/main.go', `package main\n\nfunc main() { println(${i}) }\n`); git(d, 'commit', '-qam', `Change number ${i}`); }
+    git(d, 'tag', 'v1.0.0');
+    git(d, 'checkout', '-qb', 'feature/x-y');
+    write(d, 'src/util/feature.go', 'package util\n\nfunc Feature() {}\n');
+    git(d, 'add', '.'); git(d, 'commit', '-qm', 'Add feature');
+    push('ui_admin', 'demo', 'ui_admin', d, 'main', 'feature/x-y', 'v1.0.0');
+    // labels, issue + comments, merge request
+    await post(admin, '/ui_admin/demo/labels', { name: 'bug', color: '#d73a4a' });
+    await post(admin, '/ui_admin/demo/labels', { name: 'enhancement', color: '#0e8a16' });
+    const lp = await (await admin.get('/ui_admin/demo/labels')).text();
+    const ids = [...lp.matchAll(/\/labels\/(\d+)\/delete/g)].map(m => m[1]);
+    await post(admin, '/ui_admin/demo/issues', { title: 'Something is broken', body: 'Steps to reproduce:\n\n1. open page\n2. click\n\n```\nstack trace\n```' });
+    for (const id of ids) await post(admin, '/ui_admin/demo/issues/1/labels', { label: id });
+    await post(admin, '/ui_admin/demo/issues/1/comments', { body: 'I can reproduce this.' });
+    await post(bob, '/ui_admin/demo/issues/1/comments', { body: 'Same here, **bold** claim.' });
+    await post(admin, '/ui_admin/demo/merge_requests', { source: 'feature/x-y', target: 'main', title: 'Add the feature', body: 'Please review.' });
+  }
+  // 3. private repo, empty repo (no pipeline, no commits), bob's repos
+  if (await ensureRepo(admin, 'ui_admin', 'secret', 'private', { readme: 'on' })) {}
+  await ensureRepo(admin, 'ui_admin', 'empty', 'public');
+  await ensureRepo(bob, 'ui_bob', 'bobs-public', 'public', { readme: 'on', gitignore: 'on' });
+  await ensureRepo(bob, 'ui_bob', 'bobs-private', 'private', { readme: 'on' });
+  console.log('seed ok: ui_admin / ui_bob, password ' + PASS);
+}
+main().catch(e => { console.error(e); process.exit(1); });

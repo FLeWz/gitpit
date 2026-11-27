@@ -25,7 +25,7 @@ var streamEvery = time.Second // SSE poll interval (tests shorten it)
 
 // ciFuncs are template helpers; ciStatus feeds the badge in the shared repohead template.
 func (s *Server) ciFuncs() template.FuncMap {
-	return template.FuncMap{"join": strings.Join, "ciStatus": s.ciStatus}
+	return template.FuncMap{"join": strings.Join, "ciStatus": s.ciStatus, "icon": icon, "initial": initial}
 }
 
 // ciStatus is the latest default-branch pipeline status of a *repo.Repo ("" if none/unknown).
@@ -416,4 +416,12 @@ func (s *Server) lintRun(w http.ResponseWriter, r *http.Request, u *user.User, r
 		msgs = append(msgs, e.Error())
 	}
 	s.lintRender(w, r, rp, 200, Page{}, text, msgs, true)
+}
+
+// initial is the upper-cased first letter of a name (initials avatar).
+func initial(s string) string {
+	for _, r := range s {
+		return strings.ToUpper(string(r))
+	}
+	return "?"
 }

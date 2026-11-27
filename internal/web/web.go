@@ -88,6 +88,13 @@ func NewServer(pool *pgxpool.Pool, o Options) *Server {
 	}
 	s.Mux.HandleFunc("GET /healthz", s.healthz)
 	s.Mux.Handle("GET /static/", http.FileServerFS(assets))
+	// root-level icons; explicit routes beat the "/" owner catch-all
+	for _, f := range []string{"favicon.ico", "favicon.svg", "apple-touch-icon.png"} {
+		s.Mux.HandleFunc("GET /"+f, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "public, max-age=86400")
+			http.ServeFileFS(w, r, assets, "static/"+f)
+		})
+	}
 	s.authRoutes()
 	s.sshKeyRoutes()
 	s.repoRoutes()
@@ -180,7 +187,7 @@ func securityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("X-Frame-Options", "DENY")
-		h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'")
 		next.ServeHTTP(w, r)
 	})
 }

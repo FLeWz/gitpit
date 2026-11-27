@@ -108,15 +108,20 @@ func (b *bctx) url(kind, p string) string {
 	return u
 }
 
+// crumbs: repo root, then one entry per path segment. Only the last segment may be a
+// file (kind = blob/blame); every parent is a directory and must link to tree.
 func (b *bctx) crumbs(kind string) []crumb {
 	out := []crumb{{b.rp.Name, b.url("tree", "")}}
-	acc := ""
-	for _, seg := range strings.Split(b.path, "/") {
+	segs := strings.Split(strings.Trim(b.path, "/"), "/")
+	for i, seg := range segs {
 		if seg == "" {
 			continue
 		}
-		acc = path.Join(acc, seg)
-		out = append(out, crumb{seg, b.url(kind, acc)})
+		k := "tree"
+		if i == len(segs)-1 {
+			k = kind
+		}
+		out = append(out, crumb{seg, b.url(k, strings.Join(segs[:i+1], "/"))})
 	}
 	return out
 }

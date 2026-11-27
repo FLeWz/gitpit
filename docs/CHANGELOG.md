@@ -124,3 +124,12 @@
 
 ## Git over HTTP accepts account passwords
 githttp tries PAT first, then username/email + account password (full access; 40-burst, 0.5/s per client IP, 429 beyond). Tests: TestGitPasswordAuth.
+
+## UI foundation: Primer CSS + Octicons, GitHub-style layout, favicon, breadcrumb fix, Playwright
+- Owner overrode the "no CSS framework" rule. Vendored `@primer/css` **21.5.1** (`static/primer.css`; v22 dropped Box/Label/Flash/UnderlineNav/Dropdown, so 21.x is the last usable line) and an Octicons 19.43 subset (`internal/web/icons/*.svg`, embedded; `{{icon "repo" 16}}`, unknown names render nothing and log once). Licenses in `static/LICENSE-primer.txt`, `LICENSE-octicons.txt`. `app.css` is now a small override file on Primer variables (light+dark); legacy element rules use `:where()` so Primer classes win.
+- `layout.html` rebuilt: Primer `Header` (logo, "+" menu, avatar menu with Sign out POST+CSRF, admin entries), `container-xl`, `flash` banners, repo header (visibility/archived/pipeline Labels), repo tabs as `UnderlineNav` with counters and active state (`repo.Repo.ActiveTab`, set in `dispatch`), settings sub-nav. Dropdowns are `<details class="dropdown details-reset details-overlay">`, no JS.
+- CSP now also allows `img-src 'self' data:` (Primer's select/caret icons are data: SVGs; found by the Playwright CSP check).
+- Favicon/logo: `favicon.svg`, `favicon.ico` (16+32), `apple-touch-icon.png` in `static/`, also served at `/favicon.ico`, `/favicon.svg`, `/apple-touch-icon.png`.
+- **Bug fixed: breadcrumbs 404.** On blob/blame pages `crumbs("blob"|"blame")` used the file kind for every segment, so parent directories linked to `/blob/<ref>/<dir>` (404, a directory is not a blob). Now only the last segment uses the file kind, parents link to `/tree/`. Test: `TestBreadcrumbLinksResolve` (nested dirs, spaces/unicode/`#`, trailing slash, `feature/x-y` refs, ref selector).
+- Bug fixed: `browse.js` was included twice on blob pages (`let anchor` redeclared, line highlighting dead); it is now `static/app.js`, loaded once from the layout. Chroma light rules no longer leak into dark mode (wrapped in `not (prefers-color-scheme:dark)`).
+- Playwright UI tests (dev only): `ui-tests/`, persistent profile `.playwright-profile/`, `make ui-test` / `make ui-dev` / `make ui-seed` (`scripts/ui-dev.sh`: DB `gitpit_ui` in `gitpit-test-pg`, `127.0.0.1:13001`, data `.ui-data`). Never the live deployment. Guide: docs/UI.md.
