@@ -1,0 +1,10 @@
+{{define "content"}}{{template "settingsnav"}}<h1>SSH keys</h1>
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Title<input name="title" required maxlength="100"></label>
+<label>Public key<textarea name="key" rows="4" required placeholder="ssh-ed25519 AAAA..."></textarea></label>
+<button>Add key</button></form>
+<table><tr><th>Title</th><th>Fingerprint</th><th>Type</th><th>Added</th><th>Last used</th><th></th></tr>
+{{range .Data}}<tr><td>{{.Title}}</td><td><code>{{.Fingerprint}}</code></td><td>{{.KeyType}}</td><td>{{.CreatedAt.Format "2006-01-02"}}</td>
+<td>{{if .LastUsed}}{{.LastUsed.Format "2006-01-02"}}{{else}}never{{end}}</td>
+<td><form method="post" action="/settings/ssh-keys/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Delete</button></form></td></tr>
+{{else}}<tr><td colspan="6" class="muted">No SSH keys yet.</td></tr>{{end}}</table>{{end}}
