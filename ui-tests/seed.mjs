@@ -38,7 +38,7 @@ async function ensureUser(admin, name, email) {
 async function repoExists(c, owner, name) { return (await c.get(`/${owner}/${name}`)).status() === 200; }
 async function ensureRepo(c, owner, name, vis, extra = {}) {
   if (await repoExists(c, owner, name)) return false;
-  await post(c, '/new', { name, visibility: vis, description: `${name} (seeded)`, ...extra });
+  await post(c, '/new', { name, visibility: vis, default_branch: 'main', description: `${name} (seeded)`, ...extra });
   return true;
 }
 function push(owner, name, user, dir, ...refs) {

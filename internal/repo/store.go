@@ -158,7 +158,7 @@ func (s *Store) Create(ctx context.Context, owner *user.User, name string, o Cre
 		o.Visibility = "private"
 	}
 	if o.DefaultBranch == "" {
-		o.DefaultBranch = "main"
+		o.DefaultBranch = "master"
 	}
 	if err := validVisibility(o.Visibility); err != nil {
 		return nil, err

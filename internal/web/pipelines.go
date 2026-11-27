@@ -113,7 +113,7 @@ func (s *Server) pipelineList(w http.ResponseWriter, r *http.Request, u *user.Us
 		return
 	}
 	s.Render(w, r, 200, "pipelines", Page{Title: "Pipelines · " + rp.Owner + "/" + rp.Name, Data: map[string]any{
-		"Repo": rp, "Pipelines": ps, "Total": total, "Page": page, "CanRun": repo.Can(u, rp, repo.Write),
+		"Repo": rp, "Pipelines": ps, "Total": total, "Page": page, "CanRun": repo.Can(u, rp, repo.Write), "Doc": ciDocHTML(),
 		"PrevURL": pipesURL(rp, "?page="+strconv.Itoa(page-1)), "NextURL": pipesURL(rp, "?page="+strconv.Itoa(page+1)),
 		"HasNext": page*ci.PageSize < total}})
 }

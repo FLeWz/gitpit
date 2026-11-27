@@ -28,7 +28,7 @@ func TestBrowse(t *testing.T) {
 	s := NewServer(pool, Options{BaseURL: "http://git.test", DataDir: t.TempDir(), SSHHost: "git.test", SSHPort: "2222"})
 	alice := addUser(t, pool, "alice", "user")
 	addUser(t, pool, "bob", "user")
-	rp, err := s.Repos.Create(ctx, alice, "proj", repo.CreateOpts{Visibility: "private"})
+	rp, err := s.Repos.Create(ctx, alice, "proj", repo.CreateOpts{Visibility: "private", DefaultBranch: "main"})
 	if err != nil {
 		t.Fatal(err)
 	}

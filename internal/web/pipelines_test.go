@@ -15,6 +15,7 @@ import (
 
 	"gitpit/internal/ci"
 	"gitpit/internal/db"
+	"gitpit/internal/repo"
 )
 
 func TestAnsiHTML(t *testing.T) {
@@ -69,7 +70,9 @@ func ciSetup(t *testing.T) *ciEnv {
 	e.a.login("alice", "password123")
 	e.b.login("bob", "password123")
 	e.c.login("carol", "password123")
-	e.a.post("/new", url.Values{"name": {"priv"}, "visibility": {"private"}})
+	if _, err := s.Repos.Create(context.Background(), alice, "priv", repo.CreateOpts{Visibility: "private", DefaultBranch: "main"}); err != nil {
+		t.Fatal(err)
+	}
 	rp, err := s.Repos.Get(context.Background(), alice, "alice", "priv")
 	if err != nil {
 		t.Fatal(err)
@@ -137,6 +140,9 @@ func TestPipelinesUI(t *testing.T) {
 	list := code(e.c, "GET", "/alice/priv/pipelines", nil, 200)
 	if !strings.Contains(list, "#"+itoa(e.pipe)) || !strings.Contains(list, "pipeline: ") {
 		t.Fatalf("list / header badge:\n%s", list)
+	}
+	if !strings.Contains(list, "CI/CD reference") || !strings.Contains(list, "<table>") {
+		t.Fatal("pipelines page misses the embedded CI reference (doc.md)")
 	}
 	if strings.Contains(list, "Run pipeline</button>") {
 		t.Fatal("reader sees run button")

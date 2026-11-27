@@ -98,7 +98,7 @@ func TestStoreLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Visibility != "private" || !r.MergeRequestsEnabled || r.DefaultBranch != "main" {
+	if r.Visibility != "private" || !r.MergeRequestsEnabled || r.DefaultBranch != "master" {
 		t.Fatalf("defaults: %+v", r)
 	}
 	dir := filepath.Join(s.Root, "repos", "alice", "proj.git")
@@ -113,7 +113,7 @@ func TestStoreLifecycle(t *testing.T) {
 			t.Fatalf("hook %s: %v", h, err)
 		}
 	}
-	if out, err := gitRun(ctx, dir, nil, nil, "ls-tree", "--name-only", "main"); err != nil || out != ".gitignore\nREADME.md" {
+	if out, err := gitRun(ctx, dir, nil, nil, "ls-tree", "--name-only", "master"); err != nil || out != ".gitignore\nREADME.md" {
 		t.Fatalf("ls-tree: %q %v", out, err)
 	}
 	if _, err := s.Create(ctx, alice, "PROJ", CreateOpts{}); err != ErrExists {
@@ -173,7 +173,7 @@ func TestStoreLifecycle(t *testing.T) {
 	if err := s.UpdateSettings(ctx, r, st); err == nil {
 		t.Fatal("nonexistent default branch accepted")
 	}
-	st.DefaultBranch = "main"
+	st.DefaultBranch = "master"
 	if err := s.UpdateSettings(ctx, r, st); err != nil || r.MergeRequestsEnabled || r.MRMergeStrategy != "squash" {
 		t.Fatalf("update: %v %+v", err, r)
 	}

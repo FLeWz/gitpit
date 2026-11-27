@@ -61,7 +61,7 @@ func (s *Server) newRepoForm(w http.ResponseWriter, r *http.Request, u *user.Use
 
 func (s *Server) newRepoSubmit(w http.ResponseWriter, r *http.Request, u *user.User) {
 	name := strings.TrimSpace(r.PostFormValue("name"))
-	o := repo.CreateOpts{Description: strings.TrimSpace(r.PostFormValue("description")), Visibility: r.PostFormValue("visibility"),
+	o := repo.CreateOpts{Description: strings.TrimSpace(r.PostFormValue("description")), Visibility: r.PostFormValue("visibility"), DefaultBranch: strings.TrimSpace(r.PostFormValue("default_branch")),
 		Readme: r.PostFormValue("readme") != "", Gitignore: r.PostFormValue("gitignore") != ""}
 	var rp *repo.Repo
 	var err error

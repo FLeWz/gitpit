@@ -59,7 +59,7 @@ func TestSmartHTTPEndToEnd(t *testing.T) {
 	alice, bob := mk("alice"), mk("bob")
 	rw, ro, bobTok := pat(alice, "repo:write"), pat(alice, "repo:read"), pat(bob, "repo:write")
 	for _, c := range []struct{ name, vis string }{{"priv", "private"}, {"pub", "public"}} {
-		if _, err := store.Create(ctx, alice, c.name, repo.CreateOpts{Visibility: c.vis}); err != nil {
+		if _, err := store.Create(ctx, alice, c.name, repo.CreateOpts{Visibility: c.vis, DefaultBranch: "main"}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -202,7 +202,7 @@ func TestGitPasswordAuth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Create(ctx, alice, "priv", repo.CreateOpts{Visibility: "private"}); err != nil {
+	if _, err := store.Create(ctx, alice, "priv", repo.CreateOpts{Visibility: "private", DefaultBranch: "main"}); err != nil {
 		t.Fatal(err)
 	}
 	remote := func(login, pw string) string {

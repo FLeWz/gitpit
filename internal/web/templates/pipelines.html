@@ -10,4 +10,5 @@
 <span class="Label Label--accent mr-3">{{icon "git-branch" 12}} {{.Ref}}</span>
 <a class="Link--secondary" href="/{{$r.Owner}}/{{$r.Name}}/commit/{{.SHA}}">{{icon "git-commit" 12}} <code>{{printf "%.8s" .SHA}}</code></a></div>
 {{else}}<div class="blankslate">{{icon "workflow" 24}}<h3>No pipelines yet</h3></div>{{end}}</div>
-<div class="paginate-container d-flex flex-justify-center mt-3">{{if gt .Data.Page 1}}<a class="btn btn-sm mr-2" href="{{.Data.PrevURL}}">← Newer</a>{{end}}{{if .Data.HasNext}}<a class="btn btn-sm" href="{{.Data.NextURL}}">Older →</a>{{end}}</div>{{end}}
+<div class="paginate-container d-flex flex-justify-center mt-3">{{if gt .Data.Page 1}}<a class="btn btn-sm mr-2" href="{{.Data.PrevURL}}">← Newer</a>{{end}}{{if .Data.HasNext}}<a class="btn btn-sm" href="{{.Data.NextURL}}">Older →</a>{{end}}</div>
+<div class="Box mt-5" id="ci-doc"><div class="Box-header"><h3 class="Box-title">{{icon "info"}} CI/CD reference: what is supported</h3></div><div class="Box-body">{{.Data.Doc}}</div></div>{{end}}

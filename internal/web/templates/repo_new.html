@@ -2,6 +2,7 @@
 <form method="post" action="/new"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <label class="d-block mb-3">Name<input class="form-control input-block mt-1" name="name" value="{{.Data.Name}}" required maxlength="100" pattern="[A-Za-z0-9._\-]+"></label>
 <label class="d-block mb-3">Description <span class="color-fg-muted text-normal">(optional)</span><input class="form-control input-block mt-1" name="description" value="{{.Data.Description}}" maxlength="500"></label>
+<label class="d-block mb-3">Default branch<input class="form-control input-block mt-1" name="default_branch" value="master" maxlength="100" autocomplete="off"></label>
 <div class="Box mb-3"><label class="Box-row d-block mb-0 text-normal"><input type="radio" name="visibility" value="public"{{if eq .Data.Visibility "public"}} checked{{end}}> {{icon "repo"}} <strong>Public</strong><div class="color-fg-muted ml-4">Anyone can see this repository. You choose who can commit.</div></label>
 <label class="Box-row d-block mb-0 text-normal"><input type="radio" name="visibility" value="private"{{if ne .Data.Visibility "public"}} checked{{end}}> {{icon "lock"}} <strong>Private</strong><div class="color-fg-muted ml-4">You choose who can see and commit.</div></label></div>
 <div class="mb-3"><label class="text-normal d-block"><input type="checkbox" name="readme"{{if .Data.Readme}} checked{{end}}> Add a README</label>

@@ -57,7 +57,7 @@ func setup(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := store.Create(ctx, u, "proj", repo.CreateOpts{})
+	r, err := store.Create(ctx, u, "proj", repo.CreateOpts{DefaultBranch: "main"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -436,7 +436,7 @@ func TestClaimMatching(t *testing.T) {
 	if c, _ := e.s.Claim(ctx, sr); c == nil || c.Job.Name != "needs_gpu" {
 		t.Fatalf("scoped runner: %+v", c)
 	}
-	other, _ := e.s.Repos.Create(ctx, e.u, "other", repo.CreateOpts{})
+	other, _ := e.s.Repos.Create(ctx, e.u, "other", repo.CreateOpts{DefaultBranch: "main"})
 	if err := e.s.DeleteRunner(ctx, sr.ID, &other.ID); err != nil {
 		t.Fatal(err)
 	}
