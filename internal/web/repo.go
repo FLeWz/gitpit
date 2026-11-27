@@ -33,6 +33,7 @@ func (s *Server) repoRoutes() {
 	s.RepoMux.HandleFunc("GET /settings/collaborators", s.RequireRepo(repo.Admin, s.collabPage))
 	s.RepoMux.HandleFunc("POST /settings/collaborators", s.RequireRepo(repo.Admin, s.collabSet))
 	s.RepoMux.HandleFunc("POST /settings/collaborators/{uid}/remove", s.RequireRepo(repo.Admin, s.collabRemove))
+	s.branchProtectionRoutes()
 	s.Mux.HandleFunc("GET /new", s.RequireUser(s.newRepoForm))
 	s.Mux.HandleFunc("POST /new", s.RequireUser(s.newRepoSubmit))
 }
@@ -60,7 +61,7 @@ func (s *Server) dispatch(w http.ResponseWriter, r *http.Request) {
 	}
 	viewer := auth.UserFrom(r.Context())
 	rp, err := s.Repos.Get(r.Context(), viewer, owner, segs[1])
-	if errors.Is(err, repo.ErrNotFound) || (err == nil && !repo.Can(viewer, rp, repo.Read)) {
+	if errors.Is(err, repo.ErrNotFound) || (err == nil && !repo.Can(viewer, rp, repo.Read) && !(len(segs) == 3 && rp.Public() && anonPath.MatchString(segs[2]))) {
 		s.NotFound(w, r) // same answer for "missing" and "private": don't leak existence
 		return
 	}
@@ -74,6 +75,11 @@ func (s *Server) dispatch(w http.ResponseWriter, r *http.Request) {
 	}
 	if rp.Importing() && !strings.HasPrefix(rest, "/settings") { // bare repo not usable yet
 		s.Render(w, r, 200, "repo_import", Page{Title: rp.Name, Data: map[string]any{"Repo": rp}})
+		return
+	}
+	rp.ViewerAdmin = repo.Can(viewer, rp, repo.Admin)
+	if err := s.Repos.LoadHeader(r.Context(), rp); err != nil {
+		s.Fail(w, r, err)
 		return
 	}
 	r2 := r.WithContext(context.WithValue(r.Context(), repoKey{}, rp))

@@ -12,6 +12,7 @@ import (
 	"gitpit/internal/config"
 	"gitpit/internal/runner"
 	"gitpit/internal/runnerclient"
+	"gitpit/internal/settings"
 )
 
 // startBuiltinRunner launches the in-process runner (GITPIT_BUILTIN_RUNNER = docker | vm | docker,vm | off).
@@ -19,6 +20,10 @@ import (
 func startBuiltinRunner(ctx context.Context, cfg *config.Config, a *api.API) {
 	var cands []runner.Executor
 	work, artifacts := filepath.Join(cfg.DataDir, "ci", "work"), filepath.Join(cfg.DataDir, "ci", "run-artifacts")
+	tcg := false // read once at start: changing vm_allow_tcg needs a restart
+	if st, err := settings.Get(ctx, a.CI.DB); err == nil {
+		tcg = st.VMAllowTCG
+	}
 	for _, name := range strings.Split(strings.ToLower(cfg.BuiltinRunner), ",") {
 		switch strings.TrimSpace(name) {
 		case "docker":
@@ -27,7 +32,7 @@ func startBuiltinRunner(ctx context.Context, cfg *config.Config, a *api.API) {
 		case "vm":
 			if cfg.VMEnabled {
 				cands = append(cands, runner.NewVM(runner.VMConfig{ImagesDir: filepath.Join(cfg.DataDir, "vm", "images"),
-					WorkDir: filepath.Join(cfg.DataDir, "vm", "run")}))
+					WorkDir: filepath.Join(cfg.DataDir, "vm", "run"), AllowTCG: tcg}))
 			} else {
 				slog.Warn("built-in vm runner requested but GITPIT_VM_ENABLED is not set; vm executor disabled")
 			}

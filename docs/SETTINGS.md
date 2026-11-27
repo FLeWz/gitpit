@@ -12,8 +12,8 @@ Missing or invalid values fall back to the default.
 | `anon_mr_max_per_ip_hour` | AnonMaxPerIPHour | 5 | 1..10000 |
 | `anon_mr_max_open_per_repo` | AnonMaxOpenPerRepo | 20 | 1..100000 |
 | `ci_retention_days` | CIRetentionDays | 90 | 1..36500 (read by `ci.Store.Cleanup`) |
-| `ci_job_memory_mb` | CIJobMemoryMB | 2048 | 64..1048576 |
-| `ci_job_cpus` | CIJobCPUs | 2 | 1..256 |
-| `vm_allow_tcg` | VMAllowTCG | false | |
+| `ci_job_memory_mb` | CIJobMemoryMB | 2048 | 64..1048576 (job payload `memory_bytes`, read per claimed job) |
+| `ci_job_cpus` | CIJobCPUs | 2 | 1..256 (job payload `cpus`, read per claimed job) |
+| `vm_allow_tcg` | VMAllowTCG | false | read once at server start by the built-in VM executor (restart to apply) |
 
 Internal keys (not edited here): `secret`.

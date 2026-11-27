@@ -60,8 +60,14 @@ func (s *Store) Create(ctx context.Context, np NewPipeline) (*Pipeline, error) {
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
+	prot := np.Ref == "refs/heads/"+r.DefaultBranch
+	if b, ok := strings.CutPrefix(np.Ref, "refs/heads/"); ok && !prot {
+		if prot, err = repo.IsProtected(ctx, tx, r.ID, b); err != nil {
+			return nil, err
+		}
+	}
 	p := &Pipeline{RepoID: r.ID, Ref: np.Ref, SHA: np.SHA, Source: np.Source, Status: Created, CreatedBy: actorID,
-		Untrusted: np.Untrusted, ProtectedRef: np.Ref == "refs/heads/"+r.DefaultBranch}
+		Untrusted: np.Untrusted, ProtectedRef: prot}
 	if np.Actor != nil {
 		p.CreatorName = np.Actor.Username
 	}

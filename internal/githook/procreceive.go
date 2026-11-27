@@ -60,7 +60,7 @@ func readSection(r *bufio.Reader) ([]string, error) {
 // through refs/for/*. It is the one place milestone 10b extends to let anonymous pushers in under the
 // instance + repo switches (env GITPIT_USER_ID is empty for them).
 func authorizeRefsFor(env func(string) string) (allowed bool, reason string) {
-	if _, err := strconv.ParseInt(env("GITPIT_USER_ID"), 10, 64); err != nil {
+	if _, err := strconv.ParseInt(env("GITPIT_USER_ID"), 10, 64); err != nil && !anonymous(env) {
 		return false, "anonymous merge requests are not enabled; authenticate with a personal access token or SSH key"
 	}
 	return true, ""
@@ -162,6 +162,9 @@ func (h *refsForHandler) handle(ctx context.Context, c refsForCommand) string {
 			return "internal error"
 		}
 		h.pool = pool
+	}
+	if uid == 0 { // authorizeRefsFor let an anonymous pusher through
+		return h.handleAnon(ctx, c, target, repoID)
 	}
 	u, err := user.ByID(ctx, h.pool, uid)
 	if err != nil || u.Disabled {

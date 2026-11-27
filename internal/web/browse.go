@@ -1,10 +1,8 @@
 package web
 
 import (
-	"bytes"
 	"context"
 	"errors"
-	"html/template"
 	"io"
 	"net/http"
 	"net/url"
@@ -14,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/microcosm-cc/bluemonday"
-	"github.com/yuin/goldmark"
 
 	"gitpit/internal/auth"
 	"gitpit/internal/git"
@@ -248,7 +245,7 @@ func (b *bctx) treeWith(w http.ResponseWriter, r *http.Request, extra map[string
 			data, _ := io.ReadAll(io.LimitReader(rc, 512<<10))
 			rc.Close()
 			if !bin && size > 0 {
-				d["ReadmeName"], d["Readme"] = path.Base(rd), renderReadme(rd, data)
+				d["ReadmeName"], d["Readme"] = path.Base(rd), b.renderReadme(rd, data)
 			}
 		}
 	}
@@ -263,17 +260,6 @@ func (b *bctx) treeWith(w http.ResponseWriter, r *http.Request, extra map[string
 }
 
 var sanitizer = bluemonday.UGCPolicy()
-
-// renderReadme renders markdown through goldmark (no raw HTML) then sanitizes; other files are escaped <pre>.
-func renderReadme(name string, data []byte) template.HTML {
-	if ext := strings.ToLower(path.Ext(name)); ext == ".md" || ext == ".markdown" {
-		var buf bytes.Buffer
-		if goldmark.Convert(data, &buf) == nil {
-			return template.HTML(sanitizer.SanitizeBytes(buf.Bytes()))
-		}
-	}
-	return template.HTML("<pre>" + template.HTMLEscapeString(string(data)) + "</pre>")
-}
 
 func (b *bctx) commits(w http.ResponseWriter, r *http.Request) {
 	const per = 30
@@ -309,7 +295,15 @@ func (s *Server) refsPage(title, kind string) http.HandlerFunc {
 			}
 		}
 		b.refs = refs
-		d := b.page(r, kind, map[string]any{"Title": title, "List": list, "Kind": kind})
+		prot := map[string]bool{}
+		if rules, err := repo.ListProtections(r.Context(), s.Repos.DB, rp.ID); err == nil && kind == "branch" {
+			for _, x := range list {
+				for _, ru := range rules {
+					prot[x.Name] = prot[x.Name] || ru.Match(x.Name)
+				}
+			}
+		}
+		d := b.page(r, kind, map[string]any{"Title": title, "List": list, "Kind": kind, "Protected": prot})
 		s.Render(w, r, 200, "browse_refs", Page{Title: title + " · " + rp.Owner + "/" + rp.Name, Data: d})
 	}
 }

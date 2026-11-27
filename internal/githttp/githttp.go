@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/cgi"
 	"os"
@@ -19,6 +20,7 @@ import (
 	"gitpit/internal/auth"
 	"gitpit/internal/ci"
 	"gitpit/internal/repo"
+	"gitpit/internal/settings"
 	"gitpit/internal/user"
 )
 
@@ -101,9 +103,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	var anonLimit int // > 0: unauthenticated push for an anonymous merge request (DESIGN §8.2)
+	if u == nil && jobRepo == 0 && write && err == nil {
+		anonLimit = h.anonPushLimit(r, rp)
+	}
 	switch {
 	case err == nil && jobRepo != 0 && rp.ID == jobRepo:
 	case err == nil && repo.Can(u, rp, action):
+	case anonLimit > 0: // the hooks restrict the push to refs/for/<branch>
 	case u == nil:
 		h.challenge(w) // anonymous: don't reveal whether a private repo exists; anonymous push stays rejected
 		return
@@ -130,10 +137,27 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// REMOTE_USER also enables receive-pack in http-backend.
 		env = append(env, "REMOTE_USER="+u.Username, "GITPIT_USER_ID="+strconv.FormatInt(u.ID, 10), "GITPIT_USERNAME="+u.Username)
 	}
+	limit := int64(maxPush)
+	if anonLimit > 0 {
+		limit = int64(anonLimit)
+		env = append(env, "REMOTE_USER=anonymous", "GITPIT_ANON=1", "GITPIT_CLIENT_IP="+clientIP(r))
+		if r.ContentLength > limit || r.Header.Get("Content-Encoding") != "" {
+			http.Error(w, fmt.Sprintf("push rejected: anonymous merge requests are limited to %d bytes", limit), http.StatusRequestEntityTooLarge)
+			return
+		}
+		if r.Body != nil {
+			r.Body = http.MaxBytesReader(w, r.Body, limit) // a lying Content-Length cannot exceed the limit either
+		}
+	}
 	if r.ContentLength < 0 && r.Body != nil && r.Body != http.NoBody {
 		// git sends big pushes chunked; http-backend answers 400 without CONTENT_LENGTH, so spool to disk.
-		f, err := h.spool(w, r)
+		f, err := h.spool(w, r, limit)
 		if err != nil {
+			var tooBig *http.MaxBytesError
+			if errors.As(err, &tooBig) {
+				http.Error(w, fmt.Sprintf("push rejected: larger than the %d byte limit", limit), http.StatusRequestEntityTooLarge)
+				return
+			}
 			slog.Error("spool push body", "err", err)
 			http.Error(w, "could not read request body", http.StatusBadRequest)
 			return
@@ -158,11 +182,11 @@ func (slogWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// maxPush bounds one request body. shortcut: fixed 1 GiB, make it an instance setting with M10b limits.
+// maxPush bounds one authenticated request body (anonymous ones use the anon_mr_max_push_bytes setting).
 const maxPush = 1 << 30
 
 // spool copies the body to an unlinked temp file under DataDir/tmp and fixes r.ContentLength.
-func (h *Handler) spool(w http.ResponseWriter, r *http.Request) (*os.File, error) {
+func (h *Handler) spool(w http.ResponseWriter, r *http.Request, limit int64) (*os.File, error) {
 	dir := filepath.Join(h.store.Root, "tmp")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
@@ -172,7 +196,7 @@ func (h *Handler) spool(w http.ResponseWriter, r *http.Request) (*os.File, error
 		return nil, err
 	}
 	os.Remove(f.Name())
-	n, err := io.Copy(f, http.MaxBytesReader(w, r.Body, maxPush))
+	n, err := io.Copy(f, http.MaxBytesReader(w, r.Body, limit))
 	if err == nil {
 		_, err = f.Seek(0, io.SeekStart)
 	}
@@ -182,4 +206,25 @@ func (h *Handler) spool(w http.ResponseWriter, r *http.Request) (*os.File, error
 	}
 	r.ContentLength, r.TransferEncoding = n, nil
 	return f, nil
+}
+
+// anonPushLimit returns the byte limit when an unauthenticated receive-pack is allowed for rp, else 0:
+// both switches on, repo public with MRs enabled, not archived.
+func (h *Handler) anonPushLimit(r *http.Request, rp *repo.Repo) int {
+	if !rp.AnonymousMergeRequests || !rp.Public() || !rp.MergeRequestsEnabled || rp.Archived || rp.Importing() {
+		return 0
+	}
+	set, err := settings.Get(r.Context(), h.store.DB)
+	if err != nil || !set.AllowAnonymousMRs {
+		return 0
+	}
+	return set.AnonMaxPushBytes
+}
+
+// clientIP is the TCP peer. shortcut: X-Forwarded-For is not trusted (same as web.ClientIP).
+func clientIP(r *http.Request) string {
+	if h, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return h
+	}
+	return r.RemoteAddr
 }

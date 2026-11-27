@@ -10,6 +10,7 @@
 <label class="check"><input type="checkbox" name="issues"{{if $r.IssuesEnabled}} checked{{end}}> Issues</label>
 <label>Merge strategy<select name="merge_strategy">{{range $s := .Data.Strategies}}<option{{if eq $s $r.MRMergeStrategy}} selected{{end}}>{{$s}}</option>{{end}}</select></label>
 <button>Save</button></form>
+<p class="card"><a href="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous">Anonymous merge requests</a> <span class="muted">(switch, moderation, bans)</span></p>
 <form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/archive" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}"><h2>Archive</h2>
 <p class="muted">Archived repositories are read-only.</p><button>{{if $r.Archived}}Unarchive{{else}}Archive{{end}} this repository</button></form>
 {{if .Data.IsOwner}}<h2>Danger zone</h2>

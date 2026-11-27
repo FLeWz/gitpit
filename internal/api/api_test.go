@@ -233,6 +233,9 @@ func TestProtocolStatusCodes(t *testing.T) {
 	if strings.Contains(body, "super") || !strings.Contains(body, `"clone_url":"http://gitpit-ci-token:gpj_`) {
 		t.Errorf("payload: %s", body)
 	}
+	if !strings.Contains(body, `"memory_bytes":2147483648`) || !strings.Contains(body, `"cpus":2`) { // settings defaults
+		t.Errorf("job limits missing from payload: %s", body)
+	}
 	pl, _ := f.st.GetPipeline(ctx, f.r.ID, p.ID)
 	id := itoa(pl.Jobs[0].ID)
 	j := base + "/jobs/" + id

@@ -33,7 +33,11 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer, env func(stri
 	switch args[0] {
 	case "pre-receive":
 		// TODO(milestone 12): protected branches, size limits.
-		return preReceive(stdin, stderr)
+		if anonymous(env) {
+			return anonPreReceive(stdin, stderr)
+		}
+		in, _ := io.ReadAll(io.LimitReader(stdin, 1<<20))
+		return max(preReceive(strings.NewReader(string(in)), stderr), checkProtection(env, string(in), stderr))
 	case "proc-receive":
 		return procReceive(env, stdin, stdout, stderr)
 	case "post-receive":

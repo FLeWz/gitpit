@@ -36,7 +36,7 @@ func (s *Store) Dir(r *Repo) string { return filepath.Join(s.Root, "repos", r.Ow
 func (s *Store) Git(r *Repo) git.Repo { return git.Repo{Dir: s.Dir(r)} }
 
 const cols = `r.id, r.owner_id, o.username, r.name, r.description, r.visibility, r.default_branch, r.archived,
-	r.merge_requests_enabled, r.issues_enabled, r.anonymous_merge_requests, r.mr_merge_strategy,
+	r.merge_requests_enabled, r.issues_enabled, r.anonymous_merge_requests, r.anon_mr_moderation, r.mr_merge_strategy,
 	r.created_at, r.updated_at, r.pushed_at, r.import_status, r.import_error, COALESCE(c.level, ''),
 	COALESCE((SELECT value='true' FROM settings WHERE key='allow_anonymous_read'), false)`
 
@@ -47,7 +47,7 @@ const from = ` FROM repos r JOIN users o ON o.id=r.owner_id
 func scan(row pgx.Row, viewer int64) (*Repo, error) {
 	r := &Repo{CollabUserID: viewer}
 	err := row.Scan(&r.ID, &r.OwnerID, &r.Owner, &r.Name, &r.Description, &r.Visibility, &r.DefaultBranch, &r.Archived,
-		&r.MergeRequestsEnabled, &r.IssuesEnabled, &r.AnonymousMergeRequests, &r.MRMergeStrategy,
+		&r.MergeRequestsEnabled, &r.IssuesEnabled, &r.AnonymousMergeRequests, &r.AnonModeration, &r.MRMergeStrategy,
 		&r.CreatedAt, &r.UpdatedAt, &r.PushedAt, &r.ImportStatus, &r.ImportError, &r.CollabLevel, &r.AnonRead)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
@@ -72,6 +72,13 @@ func (s *Store) Get(ctx context.Context, viewer *user.User, owner, name string) 
 // GetByID is Get for a repo id (the hooks only know GITPIT_REPO_ID). Does NOT check access.
 func (s *Store) GetByID(ctx context.Context, viewer *user.User, id int64) (*Repo, error) {
 	return scan(s.DB.QueryRow(ctx, `SELECT `+cols+from+` WHERE r.id=$2`, viewerID(viewer), id), viewerID(viewer))
+}
+
+// LoadHeader fills the repo-tab fields (open issue/MR counts) in one query.
+func (s *Store) LoadHeader(ctx context.Context, rp *Repo) error {
+	return s.DB.QueryRow(ctx, `SELECT
+		(SELECT count(*) FROM issues WHERE repo_id=$1 AND state='open'),
+		(SELECT count(*) FROM merge_requests WHERE repo_id=$1 AND state='open')`, rp.ID).Scan(&rp.OpenIssues, &rp.OpenMRs)
 }
 
 type ListOpts struct {

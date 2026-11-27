@@ -30,6 +30,7 @@ func (s *Server) mrRoutes() {
 	m.HandleFunc("POST /merge_requests/{n}/approve", write(s.mrApprove))
 	m.HandleFunc("POST /merge_requests/{n}/state", write(s.mrState))
 	m.HandleFunc("POST /merge_requests/{n}/merge", write(s.mrMerge))
+	s.anonRoutes()
 }
 
 // mrH gates every MR route. MRs off -> 404, except that repo admins may still read existing MRs (GET).
@@ -91,7 +92,12 @@ func (s *Server) mrList(w http.ResponseWriter, r *http.Request, u *user.User, rp
 	link := func(v url.Values) string { return mrURL(rp, "?"+v.Encode()) }
 	tab := func(st string) string { v := cloneQuery(q); v.Set("state", st); v.Del("page"); return link(v) }
 	page := func(p int) string { v := cloneQuery(q); v.Set("page", strconv.Itoa(p)); return link(v) }
-	s.Render(w, r, 200, "mr_list", Page{Title: "Merge requests · " + rp.Owner + "/" + rp.Name, Data: map[string]any{
+	pending := 0
+	if u != nil && repo.Can(u, rp, repo.Write) {
+		ps, _ := s.mrs().Pending(r.Context(), u, rp)
+		pending = len(ps)
+	}
+	s.Render(w, r, 200, "mr_list", Page{Title: "Merge requests · " + rp.Owner + "/" + rp.Name, Data: map[string]any{"Pending": pending,
 		"Repo": rp, "Res": res, "Filter": f, "State": state, "CanCreate": u != nil && rp.MergeRequestsEnabled && !rp.Archived,
 		"OpenURL": tab("open"), "MergedURL": tab("merged"), "ClosedURL": tab("closed"), "PrevURL": page(res.Page - 1), "NextURL": page(res.Page + 1)}})
 }
@@ -197,6 +203,10 @@ func (s *Server) mrPage(w http.ResponseWriter, r *http.Request, u *user.User, rp
 	if s.mrFail(w, r, err) {
 		return
 	}
+	if m.State == "pending_review" && !repo.Can(u, rp, repo.Write) {
+		s.NotFound(w, r) // moderation queue: hidden from everyone but writers
+		return
+	}
 	cs, err := st.Comments(ctx, m.ID)
 	if err != nil {
 		s.Fail(w, r, err)
@@ -250,7 +260,8 @@ func (s *Server) mrPage(w http.ResponseWriter, r *http.Request, u *user.User, rp
 		"CanApprove": canWrite && m.State == "open" && !(m.AuthorID != nil && *m.AuthorID == u.ID),
 		"CanClose":   live && (canWrite || (m.AuthorID != nil && *m.AuthorID == u.ID)),
 		"Strategy":   rp.MRMergeStrategy, "CanDeleteSource": m.SourceBranch != "" && m.SourceBranch != rp.DefaultBranch,
-		"IsAdmin": u != nil && repo.Can(u, rp, repo.Admin), "Anon": m.Anonymous()}
+		"IsAdmin": u != nil && repo.Can(u, rp, repo.Admin), "Anon": m.Anonymous(),
+		"CanModerate": canWrite && m.State == "pending_review", "CanRun": canWrite && m.Source == "anonymous" && m.State == "open"}
 	switch tab {
 	case "commits":
 		commits, err := commitsSince(r, g, base, m.HeadSHA)

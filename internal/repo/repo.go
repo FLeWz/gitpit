@@ -27,6 +27,7 @@ type Repo struct {
 	MergeRequestsEnabled   bool
 	IssuesEnabled          bool
 	AnonymousMergeRequests bool
+	AnonModeration         bool   // anonymous MRs wait in pending_review until a writer approves
 	MRMergeStrategy        string // "merge" | "squash" | "rebase"
 	CreatedAt, UpdatedAt   time.Time
 	PushedAt               *time.Time
@@ -36,6 +37,10 @@ type Repo struct {
 	CollabUserID int64  // the viewer the next two fields were loaded for (0 = anonymous)
 	CollabLevel  string // viewer's collaborator level, "" if none
 	AnonRead     bool   // instance setting allow_anonymous_read
+
+	// Filled by Store.LoadHeader for the repo tabs (zero elsewhere).
+	ViewerAdmin         bool
+	OpenIssues, OpenMRs int
 }
 
 func (r *Repo) Public() bool { return r.Visibility == "public" }

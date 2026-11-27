@@ -82,6 +82,7 @@ type NewMR struct {
 	Title, Description                 string
 	SourceBranch, TargetBranch, Topic  string
 	HeadSHA                            string
+	State                              string // "" = open; anonymous MRs may start as pending_review
 }
 
 // Create opens a web MR from a source branch to a target branch of the same repo.
@@ -142,6 +143,9 @@ func (s *Store) Open(ctx context.Context, rp *repo.Repo, n NewMR) (*MR, error) {
 		author = &n.AuthorID
 	}
 	state := "open"
+	if n.State != "" {
+		state = n.State
+	}
 	var tok *string
 	if n.EditTokenHash != "" {
 		tok = &n.EditTokenHash
@@ -379,6 +383,9 @@ func (s *Store) Comment(ctx context.Context, u *user.User, rp *repo.Repo, iid in
 	if err != nil {
 		return err
 	}
+	if m.State == "pending_review" && !repo.Can(u, rp, repo.Write) {
+		return ErrNotFound
+	}
 	if strings.TrimSpace(in.Body) == "" {
 		return user.InvalidError("comment is empty")
 	}
@@ -476,7 +483,7 @@ type MergeOpts struct {
 
 // Merge merges an open MR into its target branch. Writers only. The target ref moves with a
 // compare-and-swap (update-ref <ref> <new> <old>), so a concurrent push makes the merge fail instead of being lost.
-// shortcut: no required approvals/pipeline yet (branch protection comes in milestone 12).
+// Branch protection: require_pipeline is checked here; no required approvals.
 func (s *Store) Merge(ctx context.Context, u *user.User, rp *repo.Repo, iid int64, o MergeOpts) error {
 	if !canUse(u, rp) || !repo.Can(u, rp, repo.Write) {
 		return ErrForbidden
@@ -495,6 +502,9 @@ func (s *Store) Merge(ctx context.Context, u *user.User, rp *repo.Repo, iid int6
 		return user.InvalidError("merge request is not open")
 	}
 	if err := s.syncOne(ctx, rp, m); err != nil {
+		return err
+	}
+	if err := s.checkMergeProtection(ctx, rp, m); err != nil {
 		return err
 	}
 	g := s.Git(rp)
@@ -581,4 +591,25 @@ func (s *Store) Pipeline(ctx context.Context, repoID, iid int64) (*PipelineRef, 
 		return nil, nil
 	}
 	return p, err
+}
+
+// checkMergeProtection: when the target branch requires a pipeline, the newest push/MR pipeline of the head must be successful.
+func (s *Store) checkMergeProtection(ctx context.Context, rp *repo.Repo, m *MR) error {
+	p, ok, err := repo.ProtectionFor(ctx, s.DB, rp.ID, m.TargetBranch)
+	if err != nil || !ok || !p.RequirePipeline {
+		return err
+	}
+	var status string
+	err = s.DB.QueryRow(ctx, `SELECT status FROM pipelines WHERE repo_id=$1 AND sha=$2 AND source IN ('merge_request_event','push')
+		ORDER BY id DESC LIMIT 1`, rp.ID, m.HeadSHA).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return user.InvalidError("branch " + m.TargetBranch + " requires a successful pipeline, but this merge request has none for its latest commit")
+	}
+	if err != nil {
+		return err
+	}
+	if status != "success" {
+		return user.InvalidError("branch " + m.TargetBranch + " requires a successful pipeline, but the latest one is " + status)
+	}
+	return nil
 }

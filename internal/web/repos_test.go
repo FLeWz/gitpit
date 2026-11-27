@@ -132,3 +132,34 @@ func TestReposUI(t *testing.T) {
 	}
 	body(anon, "/alice/pub2", 200)
 }
+
+func TestBranchProtectionUI(t *testing.T) {
+	pool := db.TestPool(t)
+	s := NewServer(pool, Options{BaseURL: "http://git.test", DataDir: t.TempDir()})
+	addUser(t, pool, "alice", "user")
+	addUser(t, pool, "bob", "user")
+	h := s.Handler()
+	a, b := newClient(t, h), newClient(t, h)
+	a.login("alice", "password123")
+	b.login("bob", "password123")
+	a.post("/new", url.Values{"name": {"open"}, "visibility": {"public"}})
+	if w := b.do("GET", "/alice/open/settings/branches", nil); w.Code != 403 && w.Code != 404 {
+		t.Fatalf("non-admin GET: %d", w.Code)
+	}
+	if w := b.post("/alice/open/settings/branches", url.Values{"pattern": {"main"}}); w.Code != 403 && w.Code != 404 {
+		t.Fatalf("non-admin POST: %d", w.Code)
+	}
+	if w := a.post("/alice/open/settings/branches", url.Values{"pattern": {"rel/*"}, "require_mr": {"on"}}); w.Code != 200 || !strings.Contains(w.Body.String(), "rel/*") {
+		t.Fatalf("add: %d", w.Code)
+	}
+	if w := a.post("/alice/open/settings/branches", url.Values{"pattern": {"a b"}}); w.Code != 422 {
+		t.Fatalf("bad pattern: %d", w.Code)
+	}
+	rules, _ := repo.ListProtections(context.Background(), pool, 1)
+	if len(rules) != 1 || !rules[0].RequireMR || rules[0].BlockForcePush {
+		t.Fatalf("rules: %+v", rules)
+	}
+	if w := a.post("/alice/open/settings/branches/"+strconv.FormatInt(rules[0].ID, 10)+"/delete", url.Values{}); w.Code != 200 || strings.Contains(w.Body.String(), "<code>rel/*") {
+		t.Fatalf("delete: %d", w.Code)
+	}
+}

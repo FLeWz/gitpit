@@ -15,6 +15,7 @@ import (
 
 	"gitpit/internal/ci"
 	"gitpit/internal/runnerclient"
+	"gitpit/internal/settings"
 )
 
 type API struct {
@@ -137,12 +138,17 @@ func (a *API) payload(r *http.Request, c *ci.Claim) (*runnerclient.JobPayload, e
 	if err != nil {
 		return nil, err
 	}
+	set, err := settings.Get(ctx, a.CI.DB) // instance-wide per-job limits
+	if err != nil {
+		return nil, err
+	}
 	sp := j.Spec
 	p := &runnerclient.JobPayload{
 		ID: j.ID, Executor: j.Executor, Tags: j.Tags, Image: j.Image,
 		BeforeScript: sp.BeforeScript, Script: sp.Script, AfterScript: sp.AfterScript,
 		Variables: env.Vars, SecretValues: env.Secrets, CloneURL: env.CloneURL, Ref: env.Ref, SHA: env.SHA,
 		ProjectPath: env.ProjectPath, TimeoutSeconds: j.TimeoutSeconds,
+		MemoryBytes: int64(set.CIJobMemoryMB) << 20, CPUs: float64(set.CIJobCPUs),
 		Cache:         runnerclient.JobCache{Key: sp.CacheKey, Paths: sp.CachePaths},
 		ArtifactPaths: sp.ArtifactPaths, Dependencies: deps,
 	}
