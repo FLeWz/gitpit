@@ -118,6 +118,20 @@ async function main() {
     git(d, 'add', '.'); git(d, 'commit', '-qm', 'Symbols fixture');
     push('ui_admin', 'symbols', 'ui_admin', d, 'main');
   }
+  // 5. blob-page layout repo: nested dirs, Go + Python with several defs, a deeply nested long path referencing part_doc
+  if (await ensureRepo(admin, 'ui_admin', 'codeview', 'public')) {
+    const d = mkdtempSync(join(tmpdir(), 'ui-cv-'));
+    git(d, 'init', '-q', '-b', 'main');
+    write(d, 'README.md', '# codeview\n');
+    write(d, 'cmd/app/main.go', 'package main\n\nimport "fmt"\n\nconst Version = "1.0"\n\nvar counter int\n\ntype Greeter struct{ Name string }\n\nfunc (g Greeter) Hello() string { return fmt.Sprint("hi ", g.Name) }\n\nfunc helper() int { return counter }\n\nfunc main() {\n\tg := Greeter{Name: "x"}\n\tfmt.Println(g.Hello(), helper())\n}\n');
+    write(d, 'backend/app/models/docx_hf.py', 'LIMIT = 10\n\n\nclass Doc:\n    def __init__(self, name):\n        self.name = name\n\n    def render(self):\n        return self.name\n\n\ndef part_doc(data, path):\n    return Doc(path).render()\n\n\ndef other_fn():\n    return LIMIT\n');
+    write(d, 'backend/app/routers/documents/handlers/part_document_router.py', 'from backend.app.models import docx_hf\n\n\ndef handle(data, path):\n    doc, warn = docx_hf.part_doc(data, path)\n    return doc\n');
+    write(d, 'backend/tests/test_docx_hf.py', 'from backend.app.models import docx_hf\n\n\ndef test_part():\n    d, warn = docx_hf.part_doc(1, "p")\n');
+    write(d, 'docs/a/b/c/d/deep.txt', 'deep\n');
+    write(d, 'notes.txt', 'plain text, no symbols\n');
+    git(d, 'add', '.'); git(d, 'commit', '-qm', 'codeview fixture');
+    push('ui_admin', 'codeview', 'ui_admin', d, 'main');
+  }
   console.log('seed ok: ui_admin / ui_bob, password ' + PASS);
 }
 main().catch(e => { console.error(e); process.exit(1); });

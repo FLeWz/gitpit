@@ -166,6 +166,7 @@ func (s *Server) browseRoutes() {
 	m.HandleFunc("GET /{$}", s.repoHome)
 	m.HandleFunc("GET /tree/{rest...}", s.browse(true, (*bctx).tree))
 	m.HandleFunc("GET /blob/{rest...}", s.browse(true, (*bctx).blob))
+	m.HandleFunc("GET /tree-fragment/{rest...}", s.browse(true, (*bctx).treeFragment))
 	m.HandleFunc("GET /raw/{rest...}", s.browse(true, (*bctx).raw))
 	m.HandleFunc("GET /blame/{rest...}", s.browse(true, (*bctx).blame))
 	m.HandleFunc("GET /commits/{rest...}", s.browse(false, (*bctx).commits))

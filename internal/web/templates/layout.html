@@ -3,7 +3,7 @@
 <title>{{.Title}} · Gitpit</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/primer.css"><link rel="stylesheet" href="/static/app.css"><script src="/static/htmx.min.js" defer></script><script src="/static/app.js" defer></script></head>
-<body{{if .CSRF}} hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'{{end}}>
+<body{{if .Wide}} class="wide"{{end}}{{if .CSRF}} hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'{{end}}>
 <header class="Header">
 <div class="Header-item"><a class="Header-link f4 d-flex flex-items-center" href="/" aria-label="Gitpit home"><span class="logo mr-2" aria-hidden="true"></span>Gitpit</a></div>
 <div class="Header-item Header-item--full"><form class="header-search" action="/search" method="get" role="search"><span class="hs-icon">{{icon "search"}}</span><span class="hs-chip" hidden>This repository <button type="button" class="hs-clear" aria-label="Search all repositories">{{icon "x" 12}}</button></span><input type="hidden" name="repo" disabled><input class="hs-input" type="search" name="q" placeholder="Search or jump to..." aria-label="Search or jump to" autocomplete="off" maxlength="200"><kbd class="hs-kbd" aria-hidden="true">/</kbd></form></div>
@@ -17,7 +17,7 @@
 <div class="dropdown-divider"></div><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="dropdown-item" type="submit">{{icon "sign-out"}} Sign out</button></form></div></details></div>
 {{else}}<div class="Header-item mr-0"><a class="Header-link" href="/login">{{icon "sign-in"}} Sign in</a></div>{{end}}
 </header>
-<main class="container-xl px-3 px-md-4 py-4">{{if and .Error (not .ErrPage)}}<div class="flash flash-error mb-3" role="alert">{{.Error}}</div>{{end}}{{if .Flash}}<div class="flash flash-success mb-3" role="status">{{.Flash}}</div>{{end}}
+<main class="{{if .Wide}}blobpage px-3 py-3{{else}}container-xl px-3 px-md-4 py-4{{end}}">{{if and .Error (not .ErrPage)}}<div class="flash flash-error mb-3" role="alert">{{.Error}}</div>{{end}}{{if .Flash}}<div class="flash flash-success mb-3" role="status">{{.Flash}}</div>{{end}}
 {{template "content" .}}</main></body></html>{{end}}
 {{define "settingsnav"}}<div class="d-flex flex-column flex-md-row"><nav class="col-12 col-md-3 mr-md-4 mb-3" aria-label="Personal settings"><div class="d-flex flex-items-center mb-3"><span class="avatar-initial mr-2">{{initial .User.Username}}</span><div><strong>{{.User.Username}}</strong><div class="color-fg-muted f6">Personal account</div></div></div>
 <div class="menu"><a class="menu-item{{if eq .Active "profile"}} selected{{end}}" href="/{{.User.Username}}">{{icon "person"}} Public profile</a><a class="menu-item{{if eq .Active "password"}} selected{{end}}" href="/settings/password">{{icon "key"}} Password</a><a class="menu-item{{if eq .Active "tokens"}} selected{{end}}" href="/settings/tokens">{{icon "shield"}} Access tokens</a><a class="menu-item{{if eq .Active "sessions"}} selected{{end}}" href="/settings/sessions">{{icon "globe"}} Sessions</a><a class="menu-item{{if eq .Active "ssh_keys"}} selected{{end}}" href="/settings/ssh-keys">{{icon "terminal"}} SSH keys</a></div></nav><div class="flex-1 min-width-0">{{end}}

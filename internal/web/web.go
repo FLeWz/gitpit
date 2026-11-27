@@ -64,6 +64,7 @@ type Server struct {
 // Page is the data every layout-based template receives.
 type Page struct {
 	Title, Error, Flash string
+	Wide                bool   // full-width main (blob page)
 	ErrPage             bool   // error pages render Error themselves (no flash banner)
 	Active              string // settings sidebar entry
 	Data                any

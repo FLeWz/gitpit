@@ -18,7 +18,7 @@ const R = '/ui_admin/symbols';
 async function indexed(page: Page) {
   for (let i = 0; i < 60; i++) {
     const t = await (await page.request.get(`${R}/codenav?name=Serve&path=main.go`)).text();
-    if (t.includes('data-tab')) return;
+    if (t.includes('data-section')) return;
     await page.waitForTimeout(500);
   }
   throw new Error('index did not finish');
@@ -32,44 +32,42 @@ for (const scheme of ['light', 'dark'] as const) {
       await login(page);
       await indexed(page);
       await page.goto(`${R}/blob/main/main.go`);
-      const panel = page.locator('#codenav');
-      await expect(panel).toBeHidden();
+      const panel = page.locator('#codenav'), sym = page.locator('#cn-sym');
+      await expect(panel).toBeVisible(); // default state: outline of the file
+      await expect(sym).toBeHidden();
       await page.locator('a.sym[data-sym="Serve"]').first().click();
-      await expect(panel).toBeVisible();
-      await expect(panel.locator('strong')).toHaveText('Serve');
+      await expect(sym).toBeVisible();
+      await expect(sym.locator('strong')).toHaveText('Serve');
       await expect(page).toHaveURL(/\?sym=Serve/);
       await expect(page.locator('a.sym.sym-active').first()).toBeVisible();
-      // two definitions (config.go, server/server.go), ranked same file first; refs tab has its own count
-      const defs = panel.getByRole('tab', { name: /Definitions/ }), refs = panel.getByRole('tab', { name: /References/ });
-      await expect(defs.locator('.Counter')).toHaveText('2');
-      await expect(panel.locator('[data-pane=defs] a.Box-row')).toHaveCount(2);
-      await expect(panel.locator('[data-pane=defs] a.Box-row').first()).toContainText('config.go');
-      await expect(panel.locator('[data-pane=defs] mark').first()).toHaveText('Serve');
-      await expect(panel.locator('[data-pane=defs] .Label').first()).toHaveText('function');
-      await shot(page, `symbols-panel-defs-${scheme}`);
-      await refs.click();
-      await expect(panel.locator('[data-pane=refs]')).toBeVisible();
-      await expect(panel.locator('[data-pane=defs]')).toBeHidden();
-      await expect(panel.locator('[data-pane=refs] details').first()).toBeVisible();
-      await shot(page, `symbols-panel-refs-${scheme}`);
+      // no tabs: definitions (2: config.go, server/server.go, same file first) above references, both with counters
+      await expect(sym.locator('[role=tab], [data-tab]')).toHaveCount(0);
+      await expect(sym.getByRole('heading', { name: /Definitions/ }).locator('.Counter')).toHaveText('2');
+      await expect(sym.locator('[data-section=defs] a.Box-row')).toHaveCount(2);
+      await expect(sym.locator('[data-section=defs] a.Box-row').first()).toContainText('config.go');
+      await expect(sym.locator('[data-section=defs] mark').first()).toHaveText('Serve');
+      await expect(sym.locator('[data-section=defs] .Label').first()).toHaveText('function');
+      await expect(sym.locator('[data-section=refs]')).toBeVisible();
+      await shot(page, `symbols-panel-${scheme}`);
       const bg = await panel.evaluate(e => getComputedStyle(e).backgroundColor);
       const lum = bg.match(/\d+/g)!.slice(0, 3).map(Number).reduce((a, b) => a + b, 0) / 3;
       expect(scheme === 'dark' ? lum < 100 : lum > 200, `panel bg ${bg}`).toBeTruthy();
-      // Esc closes and drops ?sym=
+      // Esc returns to the outline and drops ?sym=
       await page.keyboard.press('Escape');
-      await expect(panel).toBeHidden();
+      await expect(sym).toBeHidden();
+      await expect(panel.locator('#cn-outline')).toBeVisible();
       await expect(page).not.toHaveURL(/sym=/);
       await expect(page.locator('a.sym-active')).toHaveCount(0);
-      // shareable URL reopens it; close button works too
+      // shareable URL reopens it; back button works too
       await page.goto(`${R}/blob/main/main.go?sym=Serve`);
-      await expect(panel.locator('strong')).toHaveText('Serve');
-      await panel.getByRole('button', { name: /Close/ }).click();
-      await expect(panel).toBeHidden();
+      await expect(sym.locator('strong')).toHaveText('Serve');
+      await sym.getByRole('button', { name: /Back to symbols/ }).click();
+      await expect(sym).toBeHidden();
       // clicking a definition row navigates in the same tab and keeps the symbol open there
       await page.goto(`${R}/blob/main/main.go?sym=Serve`);
-      await panel.locator('[data-pane=defs] a.Box-row', { hasText: 'server/server.go' }).click();
+      await sym.locator('[data-section=defs] a.Box-row', { hasText: 'server/server.go' }).click();
       await expect(page).toHaveURL(/\/blob\/main\/server\/server\.go\?sym=Serve#L9/);
-      await expect(panel.locator('strong')).toHaveText('Serve');
+      await expect(sym.locator('strong')).toHaveText('Serve');
       await expect(page.locator('tr#L9.hl')).toHaveCount(1);
       expect(errors).toEqual([]);
     });
@@ -78,9 +76,8 @@ for (const scheme of ['light', 'dark'] as const) {
       await login(page);
       await indexed(page);
       await page.goto(`${R}/blob/main/main.go?sym=LoadConfig`);
-      const panel = page.locator('#codenav');
-      await panel.getByRole('tab', { name: /References/ }).click();
-      const rows = panel.locator('[data-pane=refs] a.Box-row');
+      const panel = page.locator('#cn-sym');
+      const rows = panel.locator('[data-section=refs] a.Box-row');
       await expect(rows).toHaveCount(30);
       await panel.getByRole('button', { name: 'Load more' }).click();
       await expect(rows).toHaveCount(36); // 35 in bulk.go + the call in main.go
@@ -89,7 +86,8 @@ for (const scheme of ['light', 'dark'] as const) {
       // unknown symbol: blankslate with a text-search link
       await page.goto(`${R}/blob/main/main.go?sym=Nope`);
       await expect(panel.getByText('No definitions found in this repository')).toBeVisible();
-      await expect(panel.getByRole('link', { name: /Search text instead/i })).toHaveAttribute('href', /\/search\?q=Nope/);
+      await expect(panel.getByText('No references found in this repository')).toBeVisible();
+      await expect(panel.getByRole('link', { name: /Search text instead/i }).first()).toHaveAttribute('href', /\/search\?q=Nope/);
       expect(errors).toEqual([]);
     });
 
@@ -135,14 +133,14 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('panel docks to the bottom on mobile', async ({ page }) => {
+test('panel stacks below the code on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await login(page);
   await indexed(page);
   await page.goto(`${R}/blob/main/main.go?sym=Serve`);
-  const box = await page.locator('#codenav').boundingBox();
-  await expect(page.locator('#codenav strong')).toHaveText('Serve');
-  expect(box!.width).toBeGreaterThan(380);
-  expect(Math.round(box!.y + (await page.locator('#codenav').boundingBox())!.height)).toBeGreaterThanOrEqual(799);
+  await expect(page.locator('#cn-sym strong')).toHaveText('Serve');
+  const code = (await page.locator('.blob-main').boundingBox())!, box = (await page.locator('#codenav').boundingBox())!;
+  expect(box.width).toBeGreaterThan(340);
+  expect(box.y).toBeGreaterThanOrEqual(code.y + code.height - 1);
   await shot(page, 'symbols-panel-mobile');
 });

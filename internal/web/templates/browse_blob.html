@@ -1,11 +1,21 @@
 {{define "content"}}{{template "browsenav" .Data}}
 <link rel="stylesheet" href="/static/chroma.css">
-<div class="d-flex flex-items-center flex-wrap gap-2 mb-3">{{template "refselect" .Data.RefSelect}}{{template "crumbs" .Data.Crumbs}}</div>
+<div class="blob-grid" id="blobgrid"{{if and (not .Data.Image) (not .Data.NoView)}} data-nav="{{.Data.NavURL}}" data-ref="{{.Data.Ref}}" data-path="{{.Data.NavPath}}"{{end}}>
+<nav id="filetree" class="ft-pane" aria-label="File tree"><div class="ft-head"><input type="search" id="ft-filter" class="form-control input-sm width-full" placeholder="Filter files" aria-label="Filter files" autocomplete="off"></div>{{.Data.Tree}}</nav>
+<div class="blob-main">
+<div class="d-flex flex-items-center flex-wrap gap-2 mb-3"><button type="button" id="ft-toggle" class="btn btn-sm" aria-controls="filetree" aria-expanded="true" aria-label="Toggle file tree">{{icon "three-bars"}}</button>{{template "refselect" .Data.RefSelect}}{{template "crumbs" .Data.Crumbs}}</div>
 <div class="Box">
 <div class="Box-header d-flex flex-items-center flex-justify-between"><span class="color-fg-muted f6">{{if .Data.Lines}}{{len .Data.Lines}} lines · {{end}}{{.Data.Size}} bytes</span>
 <div class="BtnGroup"><a class="btn btn-sm BtnGroup-item" href="{{.Data.RawURL}}">Raw</a>{{if .Data.Lines}}<button type="button" class="btn btn-sm BtnGroup-item" data-copy-url="{{.Data.RawURL}}">{{icon "copy"}} Copy</button>{{end}}<a class="btn btn-sm BtnGroup-item" href="{{.Data.BlameURL}}">Blame</a><a class="btn btn-sm BtnGroup-item" href="{{.Data.HistoryURL}}">{{icon "history"}} History</a></div></div>
 {{if .Data.Image}}<div class="Box-body text-center"><img class="preview" src="{{.Data.RawURL}}" alt=""></div>
 {{else if .Data.NoView}}<div class="blankslate">{{icon "file" 24}}<h3>Binary or large file not shown</h3><p><a class="btn" href="{{.Data.RawURL}}">View raw</a></p></div>
 {{else}}{{if eq .Data.NavStatus "queued" "indexing"}}<div class="Box-row color-fg-muted f6">Code navigation: indexing…</div>{{end}}
-<div class="codewrap" data-nav="{{.Data.NavURL}}" data-ref="{{.Data.Ref}}" data-path="{{.Data.NavPath}}"><div class="codescroll"><table class="blob chroma"><tbody>{{range .Data.Lines}}<tr id="L{{.N}}"><td class="ln"><a href="#L{{.N}}" data-l="{{.N}}">{{.N}}</a></td><td class="lc">{{.HTML}}</td></tr>{{end}}</tbody></table></div><aside id="codenav" class="cn-panel" aria-label="Symbol navigation" hidden></aside></div>
-{{end}}</div>{{end}}
+<div class="codescroll"><table class="blob chroma"><tbody>{{range .Data.Lines}}<tr id="L{{.N}}"><td class="ln"><a href="#L{{.N}}" data-l="{{.N}}">{{.N}}</a></td><td class="lc">{{.HTML}}</td></tr>{{end}}</tbody></table></div>
+{{end}}</div></div>
+{{if and (not .Data.Image) (not .Data.NoView)}}<aside id="codenav" class="cn-panel" aria-label="Symbols">
+<div id="cn-outline"><div class="d-flex flex-items-center gap-2 px-3 py-2 border-bottom"><strong>Symbols in this file</strong><span class="Counter ml-auto">{{len .Data.Outline}}</span></div>
+{{if .Data.Outline}}<div class="p-2 border-bottom"><input type="search" id="cn-filter" class="form-control input-sm width-full" placeholder="Filter symbols" aria-label="Filter symbols" autocomplete="off"></div>
+<ul class="cn-outline">{{range .Data.Outline}}<li data-name="{{.Name}}"><a class="Link--primary d-flex flex-items-center gap-2 py-1 px-3 flex-auto" href="#L{{.Line}}" data-goto="{{.Line}}"><span class="color-fg-muted">{{icon (kindIcon .Kind)}}</span><span class="text-mono f6 flex-auto css-truncate css-truncate-target">{{.Name}}</span><span class="color-fg-muted f6" title="{{.Kind}}">{{.Line}}</span></a><button type="button" class="btn-octicon mr-2" data-usages="{{.Name}}" data-line="{{.Line}}" aria-label="Find usages of {{.Name}}" title="Find usages (or Alt-click)">{{icon "search"}}</button></li>{{end}}</ul>
+{{else}}<div class="blankslate blankslate-spacious color-fg-muted">No symbols</div>{{end}}</div>
+<div id="cn-sym" hidden></div></aside>{{end}}
+</div>{{end}}

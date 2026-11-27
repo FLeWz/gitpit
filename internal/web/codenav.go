@@ -140,7 +140,7 @@ func (s *Server) codenavPanel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	base := "/" + rp.Owner + "/" + rp.Name
-	d := map[string]any{"Name": name, "Status": status, "Tab": "defs", "Kind": "",
+	d := map[string]any{"Name": name, "Status": status, "Kind": "",
 		"SearchURL": base + "/search?" + url.Values{"q": {name}, "ref": {ref}}.Encode()}
 	if status == "done" {
 		// unsupported language: no symbol table to trust, fall back to plain text search
@@ -149,7 +149,6 @@ func (s *Server) codenavPanel(w http.ResponseWriter, r *http.Request) {
 		var refs []codenav.FileHits
 		var more bool
 		if fallback {
-			d["Tab"] = "refs"
 			refs, more, _, err = s.Codenav.Search(r.Context(), rp.ID, sha, name, page)
 		} else {
 			var defs []codenav.Def
@@ -170,9 +169,6 @@ func (s *Server) codenavPanel(w http.ResponseWriter, r *http.Request) {
 				var n int
 				if n, err = s.Codenav.ReferenceCount(r.Context(), rp.ID, sha, name); err == nil {
 					d["RefCount"], d["Total"] = n, n+len(dvs)
-					if len(dvs) == 0 && n > 0 {
-						d["Tab"] = "refs"
-					}
 					refs, more, err = s.Codenav.References(r.Context(), rp.ID, sha, name, page)
 				}
 			}

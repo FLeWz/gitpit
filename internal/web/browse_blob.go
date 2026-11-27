@@ -131,6 +131,7 @@ func (b *bctx) blob(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		d["NavURL"], d["NavPath"] = b.base+"/codenav", b.path
+		d["Outline"] = outline(b.path, data)
 		rendered := renderBlob(lines, lexerFor(b.path), symbols)
 		ls := make([]line, len(lines))
 		for i := range lines {
@@ -138,7 +139,14 @@ func (b *bctx) blob(w http.ResponseWriter, r *http.Request) {
 		}
 		d["Lines"] = ls
 	}
-	b.s.Render(w, r, 200, "browse_blob", Page{Title: path.Base(b.path) + " · " + b.rp.Owner + "/" + b.rp.Name, Data: d})
+	var open []string
+	if dir := path.Dir(b.path); dir != "." {
+		open = strings.Split(dir, "/")
+	}
+	if tree, err := b.treeList(r.Context(), "", open); err == nil {
+		d["Tree"] = tree
+	}
+	b.s.Render(w, r, 200, "browse_blob", Page{Title: path.Base(b.path) + " · " + b.rp.Owner + "/" + b.rp.Name, Wide: true, Data: d})
 }
 
 func (b *bctx) raw(w http.ResponseWriter, r *http.Request) {
