@@ -33,3 +33,24 @@ code{background:var(--surface);padding:1px 6px;border-radius:6px}
 .filters{display:flex;gap:8px;align-items:center;margin-bottom:8px}.filters input{margin:0}
 select{padding:5px 8px;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:6px}
 ul.repos{list-style:none;padding:0;margin:0}ul.repos li{padding:12px 0;border-bottom:1px solid var(--border)}ul.repos p{margin:4px 0}
+/* browse */
+.tabs a.active{font-weight:600;color:var(--fg)}
+.crumbs{margin:0 0 12px;font-size:16px}
+.bar{display:flex;gap:12px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+table.files td{padding:6px 12px}table.files .msg{color:var(--muted)}
+.readme{border:1px solid var(--border);border-radius:6px;padding:16px 24px;margin-top:16px;overflow-x:auto}.readme img{max-width:100%}
+table.blob{margin:0;border:1px solid var(--border);border-radius:6px;font:12px/20px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
+table.blob td{border:0;padding:0 8px}table.blob td.ln{width:1%;text-align:right;user-select:none;white-space:nowrap}
+table.blob td.ln a{color:var(--muted)}table.blob td.lc{white-space:pre;tab-size:4}
+table.blob tr.hl td{background:rgba(255,212,0,.2)}
+.codewrap{overflow-x:auto}.sym{cursor:pointer}.sym:hover{text-decoration:underline}
+table.blame td{padding:0 8px;font:12px/20px ui-monospace,monospace;border:0;vertical-align:top}table.blame td.t{white-space:pre}table.blame tr.first td{border-top:1px solid var(--border)}
+table.d{margin:0;font:12px/18px ui-monospace,monospace}table.d td{border:0;padding:0 6px;white-space:pre-wrap;word-break:break-all}
+table.d td.ln{color:var(--muted);text-align:right;width:1%;user-select:none}
+table.d .add{background:rgba(46,160,67,.2)}table.d .del{background:rgba(248,81,73,.2)}table.d tr.hunk td{color:var(--muted);background:var(--surface)}
+span.add{color:var(--ok)}span.del{color:var(--danger)}.diff{padding:0;overflow-x:auto}.diffhead{padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border)}
+.pager{display:flex;gap:16px;margin-top:16px}
+img.preview{max-width:100%;border:1px solid var(--border)}
+.label{display:inline-block;padding:0 8px;border-radius:2em;color:#fff;font-size:12px;font-weight:500;text-shadow:0 0 2px rgba(0,0,0,.5)}
+.tabs a.active{font-weight:600}.md img{max-width:100%}
+textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px}

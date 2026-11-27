@@ -71,3 +71,38 @@ func TestHooks(t *testing.T) {
 		t.Fatalf("no repo id: %d %q", code, msg)
 	}
 }
+
+func TestPostReceiveQueuesPipelineTriggers(t *testing.T) {
+	ctx := context.Background()
+	pool := db.TestPool(t)
+	store := &repo.Store{DB: pool, Root: t.TempDir()}
+	u, _ := user.Create(ctx, pool, "bob", "", "user", "h")
+	r, err := store.Create(ctx, u, "r", repo.CreateOpts{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{"GITPIT_REPO_ID": strconv.FormatInt(r.ID, 10), "GITPIT_DATABASE_URL": testDSN(t, pool), "GITPIT_USER_ID": strconv.FormatInt(u.ID, 10)}
+	z, a, b := strings.Repeat("0", 40), strings.Repeat("a", 40), strings.Repeat("b", 40)
+	in := z + " " + a + " refs/heads/main\n" + // new branch
+		a + " " + b + " refs/tags/v1\n" + // tag
+		a + " " + z + " refs/heads/gone\n" + // branch delete: no pipeline
+		a + " " + b + " refs/for/main\n" // merge request ref: not a branch push
+	var errb bytes.Buffer
+	if code := Run([]string{"post-receive"}, strings.NewReader(in), &bytes.Buffer{}, &errb, func(k string) string { return env[k] }); code != 0 || errb.Len() != 0 {
+		t.Fatalf("%d %q", code, errb.String())
+	}
+	rows, _ := pool.Query(ctx, `SELECT ref, new_sha, user_id FROM pipeline_triggers WHERE repo_id=$1 ORDER BY id`, r.ID)
+	var refs []string
+	for rows.Next() {
+		var ref, sha string
+		var uid *int64
+		rows.Scan(&ref, &sha, &uid)
+		if uid == nil || *uid != u.ID {
+			t.Errorf("user not recorded for %s", ref)
+		}
+		refs = append(refs, ref)
+	}
+	if strings.Join(refs, ",") != "refs/heads/main,refs/tags/v1" {
+		t.Fatalf("triggers: %v", refs)
+	}
+}

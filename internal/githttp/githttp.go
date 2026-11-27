@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"gitpit/internal/auth"
+	"gitpit/internal/ci"
 	"gitpit/internal/repo"
 	"gitpit/internal/user"
 )
@@ -59,7 +60,22 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	// Basic auth with username + PAT only; account passwords are never accepted here.
 	var u *user.User
-	if name, tok, ok := r.BasicAuth(); ok {
+	var jobRepo int64 // set when authenticated by a CI job token (fetch of its own repo only)
+	if name, tok, ok := r.BasicAuth(); ok && name == "gitpit-ci-token" {
+		var err error
+		if jobRepo, err = ci.JobTokenRepo(r.Context(), h.store.DB, tok); errors.Is(err, ci.ErrBadToken) {
+			h.challenge(w)
+			return
+		} else if err != nil {
+			slog.Error("git job token", "err", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
+		if write {
+			http.Error(w, "job tokens are read-only", http.StatusForbidden)
+			return
+		}
+	} else if ok {
 		var scopes []string
 		var err error
 		u, scopes, err = auth.AuthenticatePAT(r.Context(), h.store.DB, name, tok)
@@ -86,6 +102,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch {
+	case err == nil && jobRepo != 0 && rp.ID == jobRepo:
 	case err == nil && repo.Can(u, rp, action):
 	case u == nil:
 		h.challenge(w) // anonymous: don't reveal whether a private repo exists; anonymous push stays rejected

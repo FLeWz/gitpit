@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"gitpit/internal/auth"
+	"gitpit/internal/ci"
 	"gitpit/internal/githttp"
 	"gitpit/internal/repo"
 	"gitpit/internal/user"
@@ -48,6 +49,7 @@ type Server struct {
 	// relative to the repo ("GET /tree/{ref}/{path...}"); the handler gets the repo
 	// via RepoFrom(r), already checked for Read access (see repo.go).
 	Repos   *repo.Store
+	CI      *ci.Store // set by main (needs the resolved secret); nil in tests that do not need CI
 	RepoMux *http.ServeMux
 	git     http.Handler // /<owner>/<repo>.git/...
 }
@@ -78,7 +80,9 @@ func NewServer(pool *pgxpool.Pool, o Options) *Server {
 	s.Mux.HandleFunc("GET /healthz", s.healthz)
 	s.Mux.Handle("GET /static/", http.FileServerFS(assets))
 	s.authRoutes()
+	s.sshKeyRoutes()
 	s.repoRoutes()
+	s.issueRoutes()
 	return s
 }
 

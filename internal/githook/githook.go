@@ -9,7 +9,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -32,8 +34,7 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer, env func(stri
 		fmt.Fprintln(stderr, "gitpit: pushing to refs/for/* (merge requests) is not available yet")
 		return 1
 	case "post-receive":
-		io.Copy(io.Discard, stdin)
-		postReceive(env, stderr)
+		postReceive(env, stdin, stderr)
 		return 0 // can't fail a push that already landed
 	}
 	fmt.Fprintf(stderr, "gitpit: unknown hook %q\n", args[0])
@@ -41,8 +42,10 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer, env func(stri
 }
 
 // postReceive updates pushed_at straight in the DB (GITPIT_DATABASE_URL is inherited from the server).
-// TODO(milestone 6/11): trigger CI pipelines and code-nav indexing from here.
-func postReceive(env func(string) string, stderr io.Writer) {
+// It also queues CI pipeline triggers (the server turns them into pipelines on NOTIFY gitpit_pipelines).
+// TODO(milestone 11): trigger code-nav indexing from here.
+func postReceive(env func(string) string, stdin io.Reader, stderr io.Writer) {
+	lines, _ := io.ReadAll(io.LimitReader(stdin, 1<<20))
 	id, err := strconv.ParseInt(env("GITPIT_REPO_ID"), 10, 64)
 	if err != nil || env("GITPIT_DATABASE_URL") == "" {
 		return // not pushed through gitpit (e.g. manual push on disk)
@@ -53,8 +56,36 @@ func postReceive(env func(string) string, stderr io.Writer) {
 	if err == nil {
 		defer conn.Close(ctx)
 		err = repo.MarkPushed(ctx, conn, id)
+		if err == nil {
+			err = queueTriggers(ctx, conn, id, env("GITPIT_USER_ID"), string(lines))
+		}
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, "gitpit: post-receive:", err)
 	}
+}
+
+var shaRe = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+// queueTriggers records one pipeline trigger per pushed branch/tag (not deletions, not refs/for etc.).
+func queueTriggers(ctx context.Context, conn *pgx.Conn, repoID int64, userID, lines string) error {
+	uid, _ := strconv.ParseInt(userID, 10, 64) // 0 = anonymous
+	n := 0
+	for _, l := range strings.Split(lines, "\n") {
+		f := strings.Fields(l)
+		if len(f) != 3 || !shaRe.MatchString(f[0]) || !shaRe.MatchString(f[1]) || strings.Trim(f[1], "0") == "" ||
+			!(strings.HasPrefix(f[2], "refs/heads/") || strings.HasPrefix(f[2], "refs/tags/")) {
+			continue
+		}
+		if _, err := conn.Exec(ctx, `INSERT INTO pipeline_triggers (repo_id, ref, old_sha, new_sha, user_id)
+			VALUES ($1,$2,$3,$4,NULLIF($5,0))`, repoID, f[2], f[0], f[1], uid); err != nil {
+			return err
+		}
+		n++
+	}
+	if n > 0 {
+		_, err := conn.Exec(ctx, `SELECT pg_notify('gitpit_pipelines', '')`)
+		return err
+	}
+	return nil
 }

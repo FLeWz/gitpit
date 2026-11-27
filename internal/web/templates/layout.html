@@ -10,7 +10,17 @@
 {{else}}<a href="/login">Sign in</a>{{end}}</nav></header>
 <main>{{if .Error}}<div class="flash error">{{.Error}}</div>{{end}}{{if .Flash}}<div class="flash ok">{{.Flash}}</div>{{end}}
 {{template "content" .}}</main></body></html>{{end}}
-{{define "settingsnav"}}<div class="tabs"><a href="/settings/password">Password</a><a href="/settings/tokens">Access tokens</a><a href="/settings/sessions">Sessions</a></div>{{end}}
+{{define "settingsnav"}}<div class="tabs"><a href="/settings/password">Password</a><a href="/settings/tokens">Access tokens</a><a href="/settings/ssh-keys">SSH keys</a><a href="/settings/sessions">Sessions</a></div>{{end}}
 {{define "repohead"}}<h1><a href="/{{.Owner}}">{{.Owner}}</a> / <a href="/{{.Owner}}/{{.Name}}">{{.Name}}</a>
 <span class="badge">{{.Visibility}}</span>{{if .Archived}} <span class="badge">archived</span>{{end}}</h1>{{end}}
-{{define "repotabs"}}<div class="tabs"><a href="/{{.Owner}}/{{.Name}}">Code</a><a href="/{{.Owner}}/{{.Name}}/settings">Settings</a><a href="/{{.Owner}}/{{.Name}}/settings/collaborators">Collaborators</a></div>{{end}}
+{{define "repotabs"}}<div class="tabs"><a href="/{{.Owner}}/{{.Name}}">Code</a>{{if .IssuesEnabled}}<a href="/{{.Owner}}/{{.Name}}/issues">Issues</a>{{end}}<a href="/{{.Owner}}/{{.Name}}/settings">Settings</a><a href="/{{.Owner}}/{{.Name}}/settings/collaborators">Collaborators</a></div>{{end}}
+{{define "browsenav"}}{{template "repohead" .Repo}}{{if .CanAdmin}}{{template "repotabs" .Repo}}{{end}}
+<div class="tabs"><a href="{{.Base}}"{{if eq .Nav "code"}} class="active"{{end}}>Code</a><a href="{{.Base}}/commits/{{.RefURL}}"{{if eq .Nav "commits"}} class="active"{{end}}>Commits</a><a href="{{.Base}}/branches"{{if eq .Nav "branch"}} class="active"{{end}}>Branches</a><a href="{{.Base}}/tags"{{if eq .Nav "tag"}} class="active"{{end}}>Tags</a><a href="{{.Base}}/compare/"{{if eq .Nav "compare"}} class="active"{{end}}>Compare</a></div>{{end}}
+{{define "refselect"}}{{if .}}<select data-nav aria-label="Switch branch or tag">{{range .}}<option value="{{.URL}}"{{if .Sel}} selected{{end}}>{{.Name}}</option>{{end}}</select><script src="/static/browse.js" defer></script>{{end}}{{end}}
+{{define "crumbs"}}<nav class="crumbs">{{range $i, $c := .}}{{if $i}} / {{end}}<a href="{{$c.URL}}">{{$c.Name}}</a>{{end}}</nav>{{end}}
+{{define "diffs"}}{{$self := .Self}}<div class="muted">{{len .Files}} file(s) changed · <a href="{{.Self}}">unified</a> | <a href="{{.Self}}?view=split">split</a></div>
+{{range .Files}}<div class="card diff"><div class="diffhead"><strong>{{if .OldPath}}{{if ne .OldPath .NewPath}}{{.OldPath}} → {{end}}{{end}}{{.NewPath}}</strong> <span class="badge">{{.Status}}</span> <span class="add">+{{.Additions}}</span> <span class="del">-{{.Deletions}}</span></div>
+{{if .Binary}}<p class="muted">Binary file not shown.</p>{{else}}<details open><summary class="muted">toggle</summary><table class="d">
+{{if $.Split}}{{range .Rows}}{{range .}}<tr>{{if .L}}<td class="ln">{{.L.Old}}</td><td class="{{if eq .L.Kind 45}}del{{end}}">{{.L.Text}}</td>{{else}}<td class="ln"></td><td></td>{{end}}{{if .R}}<td class="ln">{{.R.New}}</td><td class="{{if eq .R.Kind 43}}add{{end}}">{{.R.Text}}</td>{{else}}<td class="ln"></td><td></td>{{end}}</tr>{{end}}{{end}}
+{{else}}{{range .Hunks}}<tr class="hunk"><td colspan="3">{{.Header}}</td></tr>{{range .Lines}}<tr class="{{if eq .Kind 43}}add{{else if eq .Kind 45}}del{{end}}"><td class="ln">{{if .Old}}{{.Old}}{{end}}</td><td class="ln">{{if .New}}{{.New}}{{end}}</td><td class="t">{{printf "%c" .Kind}}{{.Text}}</td></tr>{{end}}{{end}}{{end}}
+</table></details>{{if .Collapsed}}<p class="muted">Diff truncated: only the first {{$.MaxLines}} lines are shown.</p>{{end}}{{end}}</div>{{end}}{{end}}

@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"flag"
-	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -13,7 +12,6 @@ import (
 	"sort"
 	"strings"
 	"syscall"
-	"time"
 
 	"gitpit/internal/runner"
 	"gitpit/internal/runnerclient"
@@ -64,7 +62,7 @@ func main() {
 	if *vm {
 		cands = append(cands, runner.NewVM(runner.VMConfig{ImagesDir: *vmImgs, WorkDir: work}))
 	}
-	execs := availableExecutors(stop, cands)
+	execs := runnerclient.AvailableExecutors(stop, cands)
 	if len(execs) == 0 {
 		fatal(errors.New("no executor available"))
 	}
@@ -75,7 +73,7 @@ func main() {
 	sort.Strings(names)
 
 	c := &runnerclient.Client{BaseURL: *url}
-	if err := ensureToken(stop, c, *state, *regTok, *name, splitTags(*tags), names); err != nil {
+	if err := runnerclient.EnsureToken(stop, c, *state, *regTok, *name, splitTags(*tags), names); err != nil {
 		fatal(err)
 	}
 
@@ -88,7 +86,7 @@ func main() {
 		slog.Info("shutting down; waiting for running jobs")
 	}()
 	slog.Info("runner started", "name", *name, "executors", names, "concurrency", *conc)
-	(&Agent{Client: c, Executors: execs, Concurrency: *conc, WorkDir: work, ArtifactDir: artDir}).Run(stop, kill)
+	(&runnerclient.Agent{Client: c, Executors: execs, Concurrency: *conc, WorkDir: work, ArtifactDir: artDir}).Run(stop, kill)
 }
 
 func fatal(err error) {
@@ -104,44 +102,4 @@ func splitTags(s string) []string {
 		}
 	}
 	return out
-}
-
-// availableExecutors keeps executors whose Available check passes; others get one warning.
-func availableExecutors(ctx context.Context, cands []runner.Executor) map[string]runner.Executor {
-	out := map[string]runner.Executor{}
-	for _, e := range cands {
-		c, cancel := context.WithTimeout(ctx, 15*time.Second)
-		err := e.Available(c)
-		cancel()
-		if err != nil {
-			slog.Warn("executor unavailable, not advertising", "executor", e.Name(), "err", err)
-			continue
-		}
-		out[e.Name()] = e
-	}
-	return out
-}
-
-// ensureToken loads the stored runner token or registers once and stores it (0600).
-func ensureToken(ctx context.Context, c *runnerclient.Client, stateDir, regToken, name string, tags, execs []string) error {
-	file := filepath.Join(stateDir, "runner-token")
-	if b, err := os.ReadFile(file); err == nil && strings.TrimSpace(string(b)) != "" {
-		c.Token = strings.TrimSpace(string(b))
-		return nil
-	}
-	if regToken == "" {
-		return errors.New("no stored runner token and no registration token given")
-	}
-	var tok string
-	err := runnerclient.Retry(ctx, 0, time.Second, time.Minute, func() (err error) {
-		tok, err = c.Register(ctx, regToken, name, tags, execs)
-		if err != nil {
-			slog.Warn("register failed", "err", err)
-		}
-		return err
-	})
-	if err != nil {
-		return fmt.Errorf("register: %w", err)
-	}
-	return os.WriteFile(file, []byte(tok+"\n"), 0o600)
 }

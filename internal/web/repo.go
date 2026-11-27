@@ -23,7 +23,7 @@ func RepoFrom(r *http.Request) *repo.Repo {
 // net/http's mux can't express "/{owner}/{repo}/..." next to "/static/" without a conflict.
 func (s *Server) repoRoutes() {
 	s.Mux.HandleFunc("/", s.dispatch)
-	s.RepoMux.HandleFunc("GET /{$}", s.repoHome)
+	s.browseRoutes() // browse.go: home, tree, blob, raw, blame, commits, commit, branches, tags, compare
 	s.RepoMux.HandleFunc("GET /settings", s.RequireRepo(repo.Admin, s.settingsPage))
 	s.RepoMux.HandleFunc("POST /settings", s.RequireRepo(repo.Admin, s.settingsSave))
 	s.RepoMux.HandleFunc("POST /settings/archive", s.RequireRepo(repo.Admin, s.settingsArchive))

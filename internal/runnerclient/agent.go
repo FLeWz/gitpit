@@ -1,4 +1,4 @@
-package main
+package runnerclient
 
 import (
 	"context"
@@ -9,16 +9,16 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
 	"gitpit/internal/runner"
-	"gitpit/internal/runnerclient"
 )
 
 // Agent polls for jobs and runs them on a fixed pool of workers.
 type Agent struct {
-	Client      *runnerclient.Client
+	Client      *Client
 	Executors   map[string]runner.Executor // only available ones
 	Concurrency int
 	WorkDir     string // scratch dir for dependency downloads
@@ -82,7 +82,7 @@ func (a *Agent) worker(stop, kill context.Context) {
 	}
 }
 
-func (a *Agent) runJob(kill context.Context, p *runnerclient.JobPayload) {
+func (a *Agent) runJob(kill context.Context, p *JobPayload) {
 	log := slog.With("job", p.ID)
 	ex := a.Executors[p.Executor]
 	ctx, cancel := context.WithCancel(kill)
@@ -92,7 +92,7 @@ func (a *Agent) runJob(kill context.Context, p *runnerclient.JobPayload) {
 	retry := func(fn func() error) error {
 		c, cc := context.WithTimeout(final, 2*time.Minute)
 		defer cc()
-		return runnerclient.Retry(c, 0, a.BackoffBase, a.BackoffMax, fn)
+		return Retry(c, 0, a.BackoffBase, a.BackoffMax, fn)
 	}
 
 	tw := &traceWriter{c: a.Client, id: p.ID, retry: retry}
@@ -107,7 +107,7 @@ func (a *Agent) runJob(kill context.Context, p *runnerclient.JobPayload) {
 		t := time.NewTicker(a.Heartbeat)
 		defer t.Stop()
 		for {
-			if c, err := a.Client.UpdateJob(ctx, p.ID, runnerclient.StatusRunning, nil); c || isConflict(err) {
+			if c, err := a.Client.UpdateJob(ctx, p.ID, StatusRunning, nil); c || isConflict(err) {
 				mu.Lock()
 				serverCancel = true
 				mu.Unlock()
@@ -134,17 +134,17 @@ func (a *Agent) runJob(kill context.Context, p *runnerclient.JobPayload) {
 	mu.Lock()
 	canceled := serverCancel
 	mu.Unlock()
-	status := runnerclient.StatusSuccess
+	status := StatusSuccess
 	switch {
 	case canceled:
-		status = runnerclient.StatusCanceled
+		status = StatusCanceled
 	case err != nil || code != 0:
-		status = runnerclient.StatusFailed
+		status = StatusFailed
 		if code == 0 {
 			code = -1
 		}
 	}
-	if status == runnerclient.StatusSuccess {
+	if status == StatusSuccess {
 		if zip := filepath.Join(a.ArtifactDir, fmt.Sprintf("%d.zip", p.ID)); len(p.ArtifactPaths) > 0 && a.ArtifactDir != "" {
 			if _, serr := os.Stat(zip); serr == nil {
 				if uerr := retry(func() error { return a.Client.UploadArtifacts(final, p.ID, zip) }); uerr != nil {
@@ -160,7 +160,7 @@ func (a *Agent) runJob(kill context.Context, p *runnerclient.JobPayload) {
 	log.Info("job finished", "status", status, "exit_code", code)
 }
 
-func (a *Agent) execute(ctx context.Context, p *runnerclient.JobPayload, ex runner.Executor, tw *traceWriter) (code int, err error) {
+func (a *Agent) execute(ctx context.Context, p *JobPayload, ex runner.Executor, tw *traceWriter) (code int, err error) {
 	job := p.ToJob(nil)
 	secrets := append([]string{}, p.SecretValues...)
 	if u := p.CloneURL; u != "" {
@@ -180,7 +180,7 @@ func (a *Agent) execute(ctx context.Context, p *runnerclient.JobPayload, ex runn
 	defer os.RemoveAll(dir)
 	for _, dep := range p.Dependencies {
 		path, err := a.Client.DownloadDependencyArtifacts(ctx, p.ID, dep, dir)
-		var he *runnerclient.HTTPError
+		var he *HTTPError
 		if errors.As(err, &he) && he.Status == http.StatusNotFound {
 			continue // dependency produced no artifacts
 		}
@@ -202,13 +202,13 @@ func (a *Agent) execute(ctx context.Context, p *runnerclient.JobPayload, ex runn
 }
 
 func isConflict(err error) bool {
-	var he *runnerclient.HTTPError
+	var he *HTTPError
 	return errors.As(err, &he) && (he.Status == http.StatusConflict || he.Status == http.StatusNotFound)
 }
 
 // traceWriter buffers log output and ships it in order via PatchTrace.
 type traceWriter struct {
-	c     *runnerclient.Client
+	c     *Client
 	id    int64
 	retry func(func() error) error
 
@@ -273,3 +273,43 @@ func (t *traceWriter) send(ctx context.Context, attempts int) {
 }
 
 var _ io.Writer = (*traceWriter)(nil)
+
+// AvailableExecutors keeps executors whose Available check passes; others get one warning.
+func AvailableExecutors(ctx context.Context, cands []runner.Executor) map[string]runner.Executor {
+	out := map[string]runner.Executor{}
+	for _, e := range cands {
+		c, cancel := context.WithTimeout(ctx, 15*time.Second)
+		err := e.Available(c)
+		cancel()
+		if err != nil {
+			slog.Warn("executor unavailable, not advertising", "executor", e.Name(), "err", err)
+			continue
+		}
+		out[e.Name()] = e
+	}
+	return out
+}
+
+// EnsureToken loads the stored runner token or registers once and stores it (0600).
+func EnsureToken(ctx context.Context, c *Client, stateDir, regToken, name string, tags, execs []string) error {
+	file := filepath.Join(stateDir, "runner-token")
+	if b, err := os.ReadFile(file); err == nil && strings.TrimSpace(string(b)) != "" {
+		c.Token = strings.TrimSpace(string(b))
+		return nil
+	}
+	if regToken == "" {
+		return errors.New("no stored runner token and no registration token given")
+	}
+	var tok string
+	err := Retry(ctx, 0, time.Second, time.Minute, func() (err error) {
+		tok, err = c.Register(ctx, regToken, name, tags, execs)
+		if err != nil {
+			slog.Warn("register failed", "err", err)
+		}
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("register: %w", err)
+	}
+	return os.WriteFile(file, []byte(tok+"\n"), 0o600)
+}

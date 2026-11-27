@@ -1,4 +1,4 @@
-package main
+package runnerclient
 
 import (
 	"context"
@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"gitpit/internal/runner"
-	"gitpit/internal/runnerclient"
 )
 
 type fakeExec struct {
@@ -34,7 +33,7 @@ func (f *fakeExec) Run(ctx context.Context, j *runner.Job, log io.Writer) (int, 
 type fakeServer struct {
 	*httptest.Server
 	mu        sync.Mutex
-	jobs      []runnerclient.JobPayload // queue
+	jobs      []JobPayload // queue
 	trace     []byte
 	ranges    []string
 	statuses  []string
@@ -110,7 +109,7 @@ func newAgent(f *fakeServer, t *testing.T, ex ...runner.Executor) *Agent {
 		m[e.Name()] = e
 	}
 	return &Agent{
-		Client: &runnerclient.Client{BaseURL: f.URL, Token: "rt"}, Executors: m, Concurrency: 1,
+		Client: &Client{BaseURL: f.URL, Token: "rt"}, Executors: m, Concurrency: 1,
 		WorkDir: t.TempDir(), ArtifactDir: t.TempDir(),
 		Heartbeat: 10 * time.Millisecond, FlushInterval: 10 * time.Millisecond,
 		BackoffBase: time.Millisecond, BackoffMax: 4 * time.Millisecond,
@@ -138,7 +137,7 @@ func runUntil(t *testing.T, a *Agent, cond func() bool) {
 
 func TestFullJobFlowMasksAndUploads(t *testing.T) {
 	f := newFake(t)
-	f.jobs = []runnerclient.JobPayload{{ID: 5, Executor: "fake", Script: []string{"x"}, SecretValues: []string{"s3cret"},
+	f.jobs = []JobPayload{{ID: 5, Executor: "fake", Script: []string{"x"}, SecretValues: []string{"s3cret"},
 		ArtifactPaths: []string{"out"}, Dependencies: []int64{2}}}
 	var sawDep string
 	ex := &fakeExec{name: "fake"}
@@ -165,7 +164,7 @@ func TestFullJobFlowMasksAndUploads(t *testing.T) {
 
 func TestFailedJobAndTraceChunking(t *testing.T) {
 	f := newFake(t)
-	f.jobs = []runnerclient.JobPayload{{ID: 6, Executor: "fake"}}
+	f.jobs = []JobPayload{{ID: 6, Executor: "fake"}}
 	ex := &fakeExec{name: "fake"}
 	ex.run = func(ctx context.Context, j *runner.Job, log io.Writer) (int, error) {
 		io.WriteString(log, "one\n")
@@ -184,7 +183,7 @@ func TestFailedJobAndTraceChunking(t *testing.T) {
 func TestHeartbeatCancelKillsJob(t *testing.T) {
 	f := newFake(t)
 	f.cancelHB = true
-	f.jobs = []runnerclient.JobPayload{{ID: 8, Executor: "fake"}}
+	f.jobs = []JobPayload{{ID: 8, Executor: "fake"}}
 	ex := &fakeExec{name: "fake", run: func(ctx context.Context, j *runner.Job, log io.Writer) (int, error) {
 		select {
 		case <-ctx.Done():
@@ -199,12 +198,12 @@ func TestHeartbeatCancelKillsJob(t *testing.T) {
 func TestUnavailableExecutorAndMissing(t *testing.T) {
 	good := &fakeExec{name: "vm"}
 	bad := &fakeExec{name: "docker", avail: errors.New("no socket")}
-	got := availableExecutors(context.Background(), []runner.Executor{bad, good})
+	got := AvailableExecutors(context.Background(), []runner.Executor{bad, good})
 	if len(got) != 1 || got["vm"] == nil {
 		t.Fatalf("got %v", got)
 	}
 	f := newFake(t)
-	f.jobs = []runnerclient.JobPayload{{ID: 9, Executor: "docker"}}
+	f.jobs = []JobPayload{{ID: 9, Executor: "docker"}}
 	runUntil(t, newAgent(f, t, good), func() bool {
 		tr, s := f.snapshot()
 		return len(s) > 0 && s[len(s)-1] == "failed" && strings.Contains(tr, "not available")
@@ -214,7 +213,7 @@ func TestUnavailableExecutorAndMissing(t *testing.T) {
 func TestBackoffOnServerErrors(t *testing.T) {
 	f := newFake(t)
 	f.failFirst.Store(3)
-	f.jobs = []runnerclient.JobPayload{{ID: 1, Executor: "fake"}}
+	f.jobs = []JobPayload{{ID: 1, Executor: "fake"}}
 	ex := &fakeExec{name: "fake", run: func(context.Context, *runner.Job, io.Writer) (int, error) { return 0, nil }}
 	runUntil(t, newAgent(f, t, ex), func() bool { _, s := f.snapshot(); return len(s) > 0 && s[len(s)-1] == "success" })
 	if f.requests.Load() < 4 {
@@ -231,8 +230,8 @@ func TestEnsureTokenRegistersOnce(t *testing.T) {
 	defer srv.Close()
 	dir := t.TempDir()
 	for i := 0; i < 2; i++ {
-		c := &runnerclient.Client{BaseURL: srv.URL}
-		if err := ensureToken(context.Background(), c, dir, "reg", "n", nil, []string{"docker"}); err != nil || c.Token != "rt" {
+		c := &Client{BaseURL: srv.URL}
+		if err := EnsureToken(context.Background(), c, dir, "reg", "n", nil, []string{"docker"}); err != nil || c.Token != "rt" {
 			t.Fatal(err, c.Token)
 		}
 	}

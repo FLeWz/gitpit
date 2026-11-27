@@ -1,6 +1,6 @@
 # Runner protocol (v1)
 
-Client: `internal/runnerclient`, binary `cmd/gitpit-runner`. Server side: to be built (scheduler, DB). JSON everywhere except trace (raw text) and artifacts (zip). All paths under `/api/v1`.
+Client: `internal/runnerclient`, binary `cmd/gitpit-runner`. Server side: `internal/api` (handlers), `internal/ci` (queue, scheduler, storage). JSON everywhere except trace (raw text) and artifacts (zip). All paths under `/api/v1`.
 
 ## Tokens
 - **Registration token**: instance-wide (admin) or per-repo (repo admin). Used only in `POST /runners/register` body. Never sent as header.

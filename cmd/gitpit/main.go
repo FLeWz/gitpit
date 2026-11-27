@@ -13,10 +13,13 @@ import (
 	"syscall"
 	"time"
 
+	"gitpit/internal/api"
 	"gitpit/internal/auth"
+	"gitpit/internal/ci"
 	"gitpit/internal/config"
 	"gitpit/internal/db"
 	"gitpit/internal/githook"
+	"gitpit/internal/gitssh"
 	"gitpit/internal/web"
 )
 
@@ -67,13 +70,24 @@ func run(cfg *config.Config) error {
 	web := web.NewServer(pool, web.Options{BaseURL: cfg.BaseURL, Setup: setup, Secret: secret,
 		DataDir: cfg.DataDir, SSHHost: cfg.SSHHost, SSHPort: cfg.SSHPortPublic})
 
+	web.CI = ci.NewStore(pool, web.Repos, secret, cfg.BaseURL)
+	capi := &api.API{CI: web.CI}
+	capi.Routes(web.Mux)
+	go web.CI.Run(ctx)                    // LISTEN loop, pipeline triggers, scheduler, retention cleanup
+	go startBuiltinRunner(ctx, cfg, capi) // executor probes may take a few seconds
+
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
 		Handler:           web.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	errc := make(chan error, 1)
+	errc := make(chan error, 2)
 	go func() { errc <- srv.ListenAndServe() }()
+	if cfg.SSHAddr != "" {
+		ssh := &gitssh.Server{Store: web.Repos}
+		go func() { errc <- ssh.ListenAndServe(ctx, cfg.SSHAddr) }()
+		slog.Info("ssh listening", "addr", cfg.SSHAddr)
+	}
 	slog.Info("listening", "addr", cfg.HTTPAddr, "base_url", cfg.BaseURL)
 
 	select {
