@@ -1,7 +1,7 @@
 {{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
-<h2>CI lint</h2>
-<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/ci/lint" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>{{.Data.File}}<textarea name="text" rows="16" spellcheck="false">{{.Data.Text}}</textarea></label>
-<button name="source" value="text">Lint this text</button> <button name="source" value="repo">Lint {{.Data.File}} from the default branch</button></form>
-{{if .Data.Ran}}{{if .Data.Errors}}<div class="flash error"><strong>{{len .Data.Errors}} error(s)</strong><ul>{{range .Data.Errors}}<li>{{.}}</li>{{end}}</ul></div>
-{{else}}<div class="flash ok">Valid configuration.</div>{{end}}{{end}}{{end}}
+<div class="Subhead"><h2 class="Subhead-heading">CI lint</h2></div>
+{{if .Data.Ran}}{{if .Data.Errors}}<div class="flash flash-error mb-3">{{icon "alert"}} <strong>{{len .Data.Errors}} error(s)</strong><ul>{{range .Data.Errors}}<li>{{.}}</li>{{end}}</ul></div>
+{{else}}<div class="flash flash-success mb-3">{{icon "check-circle-fill"}} Valid configuration.</div>{{end}}{{end}}
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/ci/lint"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-group"><div class="form-group-header"><label for="text"><code>{{.Data.File}}</code></label></div><div class="form-group-body"><textarea class="form-control width-full" id="text" name="text" rows="16" spellcheck="false">{{.Data.Text}}</textarea></div></div>
+<div class="form-actions"><button class="btn btn-primary" name="source" value="text">Lint this text</button> <button class="btn" name="source" value="repo">Lint {{.Data.File}} from the default branch</button></div></form>{{end}}

@@ -1,15 +1,14 @@
-{{define "content"}}<h1>New repository</h1>
-<form method="post" action="/new" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>Name<input name="name" value="{{.Data.Name}}" required maxlength="100" pattern="[A-Za-z0-9._\-]+"></label>
-<label>Description<input name="description" value="{{.Data.Description}}" maxlength="500"></label>
-<fieldset><legend>Visibility</legend>
-<label class="check"><input type="radio" name="visibility" value="private"{{if ne .Data.Visibility "public"}} checked{{end}}> Private</label>
-<label class="check"><input type="radio" name="visibility" value="public"{{if eq .Data.Visibility "public"}} checked{{end}}> Public</label></fieldset>
-<label class="check"><input type="checkbox" name="readme"{{if .Data.Readme}} checked{{end}}> Add a README</label>
-<label class="check"><input type="checkbox" name="gitignore"{{if .Data.Gitignore}} checked{{end}}> Add a .gitignore</label><br><br>
-<fieldset><legend>Import from URL (optional)</legend>
-<label>Repository URL (http, https or git)<input type="url" name="import_url" maxlength="2048" placeholder="https://example.com/org/project.git"></label>
-<label>Username (private sources)<input name="import_username" autocomplete="off"></label>
-<label>Access token<input type="password" name="import_token" autocomplete="off"></label>
-<p class="muted">When a URL is set, all branches and tags are mirrored and the README/.gitignore options are ignored.</p></fieldset>
-<button>Create repository</button></form>{{end}}
+{{define "content"}}<div class="mx-auto" style="max-width:720px"><div class="Subhead"><h1 class="Subhead-heading">Create a new repository</h1></div>
+<form method="post" action="/new"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label class="d-block mb-3">Name<input class="form-control input-block mt-1" name="name" value="{{.Data.Name}}" required maxlength="100" pattern="[A-Za-z0-9._\-]+"></label>
+<label class="d-block mb-3">Description <span class="color-fg-muted text-normal">(optional)</span><input class="form-control input-block mt-1" name="description" value="{{.Data.Description}}" maxlength="500"></label>
+<div class="Box mb-3"><label class="Box-row d-block mb-0 text-normal"><input type="radio" name="visibility" value="public"{{if eq .Data.Visibility "public"}} checked{{end}}> {{icon "repo"}} <strong>Public</strong><div class="color-fg-muted ml-4">Anyone can see this repository. You choose who can commit.</div></label>
+<label class="Box-row d-block mb-0 text-normal"><input type="radio" name="visibility" value="private"{{if ne .Data.Visibility "public"}} checked{{end}}> {{icon "lock"}} <strong>Private</strong><div class="color-fg-muted ml-4">You choose who can see and commit.</div></label></div>
+<div class="mb-3"><label class="text-normal d-block"><input type="checkbox" name="readme"{{if .Data.Readme}} checked{{end}}> Add a README</label>
+<label class="text-normal d-block"><input type="checkbox" name="gitignore"{{if .Data.Gitignore}} checked{{end}}> Add a .gitignore</label></div>
+<div class="Subhead mt-4" id="import"><h2 class="Subhead-heading">Import from URL <span class="color-fg-muted text-normal">(optional)</span></h2></div>
+<label class="d-block mb-3">Repository URL (http, https or git)<input class="form-control input-block mt-1" type="url" name="import_url" maxlength="2048" placeholder="https://example.com/org/project.git"></label>
+<label class="d-block mb-3">Username (private sources)<input class="form-control input-block mt-1" name="import_username" autocomplete="off"></label>
+<label class="d-block mb-3">Access token<input class="form-control input-block mt-1" type="password" name="import_token" autocomplete="off"></label>
+<p class="color-fg-muted">When a URL is set, all branches and tags are mirrored and the README/.gitignore options are ignored.</p>
+<button class="btn btn-primary">Create repository</button></form></div>{{end}}

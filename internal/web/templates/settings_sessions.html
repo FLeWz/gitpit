@@ -1,4 +1,4 @@
-{{define "content"}}{{template "settingsnav"}}<h1>Active sessions</h1>
-<table><tr><th>Device</th><th>IP</th><th>Last seen</th><th></th></tr>
-{{range .Data}}<tr><td>{{.UserAgent}}</td><td>{{.IP}}</td><td>{{.LastSeen.Format "2006-01-02 15:04"}}</td>
-<td>{{if .Current}}<span class="muted">current</span>{{else}}<form method="post" action="/settings/sessions/{{.ID}}/revoke" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Revoke</button></form>{{end}}</td></tr>{{end}}</table>{{end}}
+{{define "content"}}{{template "settingsnav" .}}<div class="Subhead"><h2 class="Subhead-heading">Active sessions</h2></div>
+<div class="Box">{{range .Data}}<div class="Box-row d-flex flex-items-center"><span class="mr-3">{{icon "globe" 20}}</span><div class="flex-auto min-width-0"><div class="text-bold">{{.UserAgent}}</div><div class="color-fg-muted f6">{{.IP}} · last seen {{.LastSeen.Format "2006-01-02 15:04"}}</div></div>
+{{if .Current}}<span class="Label Label--success">current</span>{{else}}<form method="post" action="/settings/sessions/{{.ID}}/revoke"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-danger btn-sm">Revoke</button></form>{{end}}</div>
+{{else}}<div class="blankslate">No active sessions.</div>{{end}}</div>{{template "settingsend"}}{{end}}

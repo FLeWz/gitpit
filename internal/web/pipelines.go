@@ -25,7 +25,7 @@ var streamEvery = time.Second // SSE poll interval (tests shorten it)
 
 // ciFuncs are template helpers; ciStatus feeds the badge in the shared repohead template.
 func (s *Server) ciFuncs() template.FuncMap {
-	return template.FuncMap{"join": strings.Join, "ciStatus": s.ciStatus, "icon": icon, "initial": initial}
+	return template.FuncMap{"join": strings.Join, "ciStatus": s.ciStatus, "icon": icon, "ciIcon": ciIcon, "initial": initial, "ago": ago}
 }
 
 // ciStatus is the latest default-branch pipeline status of a *repo.Repo ("" if none/unknown).
@@ -424,4 +424,42 @@ func initial(s string) string {
 		return strings.ToUpper(string(r))
 	}
 	return "?"
+}
+
+// ago renders a coarse "3 days ago" for list rows (full timestamp goes in a title).
+func ago(t time.Time) string {
+	d := time.Since(t)
+	switch {
+	case d < time.Minute:
+		return "just now"
+	case d < time.Hour:
+		return fmt.Sprintf("%d minutes ago", int(d.Minutes()))
+	case d < 48*time.Hour:
+		return fmt.Sprintf("%d hours ago", int(d.Hours()))
+	case d < 60*24*time.Hour:
+		return fmt.Sprintf("%d days ago", int(d.Hours()/24))
+	}
+	return t.Format("on 2 Jan 2006")
+}
+
+// ciIcon is the Octicon + colour for a pipeline/job status.
+func ciIcon(status string) template.HTML {
+	ic, c := "circle", "muted"
+	switch status {
+	case "success":
+		ic, c = "check-circle-fill", "success"
+	case "failed":
+		ic, c = "x-circle-fill", "danger"
+	case "running":
+		ic, c = "dot-fill", "attention"
+	case "pending":
+		ic, c = "clock", "attention"
+	case "canceled":
+		ic = "stop"
+	case "skipped":
+		ic = "skip"
+	case "manual":
+		ic, c = "play", "accent"
+	}
+	return template.HTML(`<span class="color-fg-`+c+`" title="`+template.HTMLEscapeString(status)+`">`) + icon(ic) + "</span>"
 }

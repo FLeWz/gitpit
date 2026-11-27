@@ -1,4 +1,4 @@
 {{define "content"}}{{template "browsenav" .Data}}
-<div class="card"><h2>{{.Data.Commit.Subject}}</h2>{{if .Data.Body}}<pre>{{.Data.Body}}</pre>{{end}}
-<span class="muted">{{.Data.Commit.Author}} · {{.Data.Commit.Date.Format "2006-01-02 15:04"}} · <code>{{.Data.Commit.SHA}}</code>{{range .Data.Commit.Parents}} · parent <a href="{{$.Data.Base}}/commit/{{.}}">{{printf "%.7s" .}}</a>{{end}}</span></div>
+<div class="Box mb-3"><div class="Box-header"><h2 class="Box-title f3">{{.Data.Commit.Subject}}</h2></div>{{if .Data.Body}}<div class="Box-body"><pre class="mb-0" style="white-space:pre-wrap">{{.Data.Body}}</pre></div>{{end}}
+<div class="Box-row color-fg-muted f6 d-flex flex-wrap gap-2"><span><strong>{{.Data.Commit.Author}}</strong> committed {{.Data.Commit.Date.Format "Jan 2, 2006 15:04"}}</span><span class="ml-auto">{{range .Data.Commit.Parents}}parent <a class="text-mono" href="{{$.Data.Base}}/commit/{{.}}">{{printf "%.7s" .}}</a> {{end}}commit <code>{{.Data.Commit.SHA}}</code></span></div></div>
 {{template "diffs" .Data}}{{end}}

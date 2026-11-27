@@ -1,5 +1,5 @@
 {{define "content"}}{{template "repohead" .Data.Repo}}
-{{if eq .Data.Repo.ImportStatus "failed"}}<div class="card"><p><strong>Import failed.</strong></p><pre>{{.Data.Repo.ImportError}}</pre>
-<p class="muted">Delete this repository under <a href="/{{.Data.Repo.Owner}}/{{.Data.Repo.Name}}/settings">Settings</a> and try again.</p></div>
-{{else}}<div class="card" data-import-refresh><p>Importing… ({{.Data.Repo.ImportStatus}}) This page refreshes automatically.</p></div>
+{{if eq .Data.Repo.ImportStatus "failed"}}<div class="Box Box--danger"><div class="Box-header"><h2 class="Box-title color-fg-danger">{{icon "alert"}} Import failed</h2></div><div class="Box-body"><pre class="secret">{{.Data.Repo.ImportError}}</pre>
+<p class="color-fg-muted mb-0">Delete this repository under <a href="/{{.Data.Repo.Owner}}/{{.Data.Repo.Name}}/settings">Settings</a> and try again.</p></div></div>
+{{else}}<div class="blankslate" data-import-refresh>{{icon "sync" 32}}<h3 class="blankslate-heading">Importing…</h3><p>Status: {{.Data.Repo.ImportStatus}}. This page refreshes automatically.</p></div>
 <script src="/static/import.js" defer></script>{{end}}{{end}}

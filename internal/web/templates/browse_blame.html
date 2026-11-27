@@ -1,4 +1,5 @@
 {{define "content"}}{{template "browsenav" .Data}}
-<div class="bar">{{template "crumbs" .Data.Crumbs}}</div>
-<div class="bar muted"><a href="{{.Data.BlobURL}}">Normal view</a> · <a href="{{.Data.RawURL}}">Raw</a></div>
-<div class="codewrap"><table class="blame"><tbody>{{range .Data.Rows}}<tr{{if .First}} class="first"{{end}}><td class="muted">{{if .First}}<a href="{{$.Data.Base}}/commit/{{.SHA}}" title="{{.Sum}}">{{printf "%.7s" .SHA}}</a> {{.Author}} {{.Time}}{{end}}</td><td class="muted">{{.Line}}</td><td class="t">{{.Text}}</td></tr>{{end}}</tbody></table></div>{{end}}
+<div class="d-flex flex-items-center flex-wrap gap-2 mb-3">{{template "crumbs" .Data.Crumbs}}</div>
+<div class="Box"><div class="Box-header d-flex flex-items-center flex-justify-between"><span class="color-fg-muted f6">Blame</span>
+<div class="BtnGroup"><a class="btn btn-sm BtnGroup-item" href="{{.Data.BlobURL}}">Normal view</a><a class="btn btn-sm BtnGroup-item" href="{{.Data.RawURL}}">Raw</a></div></div>
+<div class="codewrap"><table class="blame"><tbody>{{range .Data.Rows}}<tr{{if .First}} class="first"{{end}}><td class="bl-c color-fg-muted">{{if .First}}<a class="Link--primary text-mono" href="{{$.Data.Base}}/commit/{{.SHA}}" title="{{.Sum}}">{{printf "%.7s" .SHA}}</a> {{.Author}} {{.Time}}{{end}}</td><td class="ln color-fg-muted">{{.Line}}</td><td class="t">{{.Text}}</td></tr>{{end}}</tbody></table></div></div>{{end}}

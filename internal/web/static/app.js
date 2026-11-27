@@ -40,3 +40,12 @@ mark();
     if (e.target.closest('a[data-close]')) { e.preventDefault(); panel.hidden = true; }
   });
 })();
+// copy buttons: data-copy-val (literal) or data-copy-url (fetch raw file)
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy-val],[data-copy-url]');
+  if (!b) return;
+  try {
+    await navigator.clipboard.writeText(b.dataset.copyVal ?? await (await fetch(b.dataset.copyUrl)).text());
+    b.classList.add('color-fg-success'); setTimeout(() => b.classList.remove('color-fg-success'), 1200);
+  } catch (_) { /* clipboard unavailable (insecure context) */ }
+});

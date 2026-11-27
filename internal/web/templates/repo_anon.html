@@ -1,16 +1,18 @@
 {{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
-<h2>Anonymous merge requests</h2>
-{{if not .Data.InstanceOn}}<p class="flash error">The instance switch <code>allow_anonymous_merge_requests</code> is off (admin → Instance). Anonymous pushes are refused everywhere.</p>{{end}}
+<div class="Subhead"><h2 class="Subhead-heading">Anonymous merge requests</h2></div>
+{{if not .Data.InstanceOn}}<div class="flash flash-warn mb-3">The instance switch <code>allow_anonymous_merge_requests</code> is off (admin → Instance). Anonymous pushes are refused everywhere.</div>{{end}}
 {{if and .Data.InstanceOn (eq $r.Visibility "public")}}
-<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label class="check"><input type="checkbox" name="enabled"{{if $r.AnonymousMergeRequests}} checked{{end}}> Allow anonymous merge requests (<code>git push https://… HEAD:refs/for/&lt;branch&gt; -o email=…</code>, no account needed)</label>
-<label class="check"><input type="checkbox" name="moderation"{{if $r.AnonModeration}} checked{{end}}> Moderation: new ones wait for a writer's approval and stay hidden until then</label>
-<p class="muted">Limits (admin → Instance): {{.Data.Set.AnonMaxPushBytes}} bytes per push, {{.Data.Set.AnonMaxPerIPHour}} per IP per hour, {{.Data.Set.AnonMaxOpenPerRepo}} open per repository. Pipelines never start automatically for them.</p>
-<button>Save</button></form>
-{{else if .Data.InstanceOn}}<p class="muted">Only public repositories can accept anonymous merge requests.</p>{{end}}
-<p><a href="/{{$r.Owner}}/{{$r.Name}}/merge_requests/pending">Moderation queue</a></p>
-<div class="card"><h3>Bulk</h3><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous/bulk" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="op" value="close"><button>Close all open anonymous merge requests</button></form>
-<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous/bulk" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="op" value="delete"><button class="danger">Delete all unmerged anonymous merge requests</button></form></div>
-<div class="card"><h3>Bans</h3>
-<ul>{{range .Data.Bans}}<li>{{.Kind}} <code>{{.Value}}</code> <form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous/ban" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="op" value="unban"><input type="hidden" name="kind" value="{{.Kind}}"><input type="hidden" name="value" value="{{.Value}}"><button>Unban</button></form></li>{{else}}<li class="muted">No bans.</li>{{end}}</ul>
-<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous/ban" class="filters"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="kind" aria-label="Kind"><option>email</option><option>ip</option></select><input name="value" required placeholder="bob@example.com or 203.0.113.7"><button class="danger">Ban</button></form></div>{{end}}
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous" class="mb-4"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-checkbox"><label><input type="checkbox" name="enabled"{{if $r.AnonymousMergeRequests}} checked{{end}}> Allow anonymous merge requests</label><p class="note"><code>git push https://… HEAD:refs/for/&lt;branch&gt; -o email=…</code>, no account needed.</p></div>
+<div class="form-checkbox"><label><input type="checkbox" name="moderation"{{if $r.AnonModeration}} checked{{end}}> Moderation</label><p class="note">New ones wait for a writer's approval and stay hidden until then.</p></div>
+<p class="color-fg-muted f6">Limits (admin → Instance): {{.Data.Set.AnonMaxPushBytes}} bytes per push, {{.Data.Set.AnonMaxPerIPHour}} per IP per hour, {{.Data.Set.AnonMaxOpenPerRepo}} open per repository. Pipelines never start automatically for them.</p>
+<button class="btn btn-primary">Save</button></form>
+{{else if .Data.InstanceOn}}<p class="color-fg-muted">Only public repositories can accept anonymous merge requests.</p>{{end}}
+<p><a href="/{{$r.Owner}}/{{$r.Name}}/merge_requests/pending">{{icon "git-pull-request"}} Moderation queue</a></p>
+<div class="Box Box--danger mb-4"><div class="Box-header"><h3 class="Box-title">Bulk actions</h3></div>
+<div class="Box-row d-flex flex-items-center"><span class="flex-auto">Close all open anonymous merge requests</span><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous/bulk"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="op" value="close"><button class="btn btn-sm">Close all</button></form></div>
+<div class="Box-row d-flex flex-items-center"><span class="flex-auto">Delete all unmerged anonymous merge requests</span><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous/bulk"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="op" value="delete"><button class="btn btn-danger btn-sm">Delete all</button></form></div></div>
+<div class="Subhead"><h3 class="Subhead-heading">Bans</h3></div>
+<div class="Box mb-3">{{range .Data.Bans}}<div class="Box-row d-flex flex-items-center"><span class="Label Label--secondary mr-2">{{.Kind}}</span><code class="flex-auto">{{.Value}}</code><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous/ban"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="op" value="unban"><input type="hidden" name="kind" value="{{.Kind}}"><input type="hidden" name="value" value="{{.Value}}"><button class="btn btn-sm">Unban</button></form></div>
+{{else}}<div class="blankslate">No bans.</div>{{end}}</div>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous/ban" class="d-flex flex-items-center" style="gap:8px"><input type="hidden" name="csrf" value="{{.CSRF}}"><select class="form-select" name="kind" aria-label="Kind"><option>email</option><option>ip</option></select><input class="form-control flex-auto" name="value" required placeholder="bob@example.com or 203.0.113.7" aria-label="Value"><button class="btn btn-danger">Ban</button></form>{{template "reposettingsend"}}{{end}}

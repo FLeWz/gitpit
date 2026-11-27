@@ -1,15 +1,24 @@
 {{define "content"}}{{template "browsenav" .Data}}
-{{if .Data.Repo.Description}}{{if .Data.Home}}<p class="muted">{{.Data.Repo.Description}}</p>{{end}}{{end}}
-{{if .Data.Empty}}<div class="card"><strong>This repository is empty.</strong>
-<pre class="secret">git init -b {{.Data.Repo.DefaultBranch}}
+{{if .Data.Empty}}<div class="Box"><div class="blankslate">{{icon "repo" 24}}<h3>This repository is empty</h3>
+<pre class="secret text-left">git init -b {{.Data.Repo.DefaultBranch}}
 git add . &amp;&amp; git commit -m "first commit"
 git remote add origin {{.Data.HTTPURL}}
-git push -u origin {{.Data.Repo.DefaultBranch}}</pre></div>
+git push -u origin {{.Data.Repo.DefaultBranch}}</pre>
+<p class="color-fg-muted f6">Or over SSH: <code>{{.Data.SSHURL}}</code></p></div></div>
 {{else}}
-<div class="bar">{{template "refselect" .Data.RefSelect}}{{template "crumbs" .Data.Crumbs}}<a href="{{.Data.CommitsURL}}">History</a></div>
-{{with .Data.Latest}}<div class="card"><a href="{{$.Data.Base}}/commit/{{.SHA}}">{{.Subject}}</a> <span class="muted">· {{.Author}} · {{.Date.Format "2006-01-02"}} · <code>{{printf "%.7s" .SHA}}</code></span></div>{{end}}
-<table class="files">{{range .Data.Rows}}<tr><td>{{if .URL}}<a href="{{.URL}}">{{if .Dir}}📁 {{end}}{{.Name}}</a>{{else}}{{.Name}} <span class="badge">submodule</span>{{end}}</td><td class="msg">{{with .Commit}}<a class="muted" href="{{$.Data.Base}}/commit/{{.SHA}}">{{.Subject}}</a>{{end}}</td><td class="muted">{{with .Commit}}{{.Date.Format "2006-01-02"}}{{end}}</td></tr>{{end}}</table>
+<div class="d-flex flex-items-center flex-wrap gap-2 mb-3">{{template "refselect" .Data.RefSelect}}{{template "crumbs" .Data.Crumbs}}
+<div class="ml-auto d-flex flex-items-center gap-2"><a class="btn" href="{{.Data.CommitsURL}}">{{icon "history"}} History</a>
+{{if .Data.Home}}<details class="dropdown details-reset details-overlay"><summary class="btn btn-primary">{{icon "code"}} Code <span class="dropdown-caret"></span></summary>
+<div class="dropdown-menu dropdown-menu-sw clone-menu"><h4 class="mb-2">{{icon "terminal"}} Clone</h4>
+<div class="mb-1 text-bold">HTTPS</div><div class="d-flex mb-2"><input class="form-control input-sm flex-auto" readonly value="{{.Data.HTTPURL}}" aria-label="HTTPS clone URL"><button type="button" class="btn btn-sm ml-1" data-copy-val="{{.Data.HTTPURL}}" aria-label="Copy HTTPS URL">{{icon "copy"}}</button></div>
+<div class="mb-1 text-bold">SSH</div><div class="d-flex mb-2"><input class="form-control input-sm flex-auto" readonly value="{{.Data.SSHURL}}" aria-label="SSH clone URL"><button type="button" class="btn btn-sm ml-1" data-copy-val="{{.Data.SSHURL}}" aria-label="Copy SSH URL">{{icon "copy"}}</button></div>
+<p class="color-fg-muted f6 mb-0">Over HTTPS, sign in with your username and password, or use a personal access token (<a href="/settings/tokens">create one</a>) as the password.</p></div></details>{{end}}</div></div>
+{{if .Data.Home}}{{with .Data.Repo.Description}}<p class="color-fg-muted">{{.}}</p>{{end}}{{end}}
+<div class="Box mb-3">
+{{with .Data.Latest}}<div class="Box-header d-flex flex-items-center gap-2">{{icon "git-commit"}}<span class="text-bold color-fg-muted">{{.Author}}</span><a class="Link--primary flex-auto text-truncate" href="{{$.Data.Base}}/commit/{{.SHA}}">{{.Subject}}</a><a class="Link--secondary text-mono f6" href="{{$.Data.Base}}/commit/{{.SHA}}">{{printf "%.7s" .SHA}}</a><span class="color-fg-muted f6">{{.Date.Format "2006-01-02"}}</span></div>{{end}}
+{{range .Data.Rows}}<div class="Box-row d-flex flex-items-center gap-2 py-2"><span class="color-fg-muted">{{if .Dir}}<span class="color-fg-accent">{{icon "file-directory-fill"}}</span>{{else}}{{icon "file"}}{{end}}</span>
+<span class="col-4 text-truncate">{{if .URL}}<a class="Link--primary" href="{{.URL}}">{{.Name}}</a>{{else}}{{.Name}} <span class="Label Label--secondary">submodule</span>{{end}}</span>
+<span class="flex-auto text-truncate color-fg-muted">{{with .Commit}}<a class="Link--secondary" href="{{$.Data.Base}}/commit/{{.SHA}}">{{.Subject}}</a>{{end}}</span>
+<span class="color-fg-muted f6 no-wrap">{{with .Commit}}{{.Date.Format "2006-01-02"}}{{end}}</span></div>{{else}}<div class="Box-row color-fg-muted">Empty directory.</div>{{end}}</div>
 {{end}}
-{{if .Data.Home}}<div class="card"><strong>Clone</strong><pre class="secret">{{.Data.HTTPURL}}</pre><pre class="secret">{{.Data.SSHURL}}</pre>
-<span class="muted">Over HTTPS, use your username and a personal access token (<a href="/settings/tokens">create one</a>) as the password.</span></div>{{end}}
-{{with .Data.Readme}}<div class="readme"><div class="muted">{{$.Data.ReadmeName}}</div>{{.}}</div>{{end}}{{end}}
+{{with .Data.Readme}}<div class="Box"><div class="Box-header">{{icon "file"}} <span class="text-bold">{{$.Data.ReadmeName}}</span></div><div class="Box-body">{{.}}</div></div>{{end}}{{end}}

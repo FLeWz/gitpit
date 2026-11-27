@@ -1,18 +1,31 @@
 {{define "content"}}{{$r := .Data.Repo}}{{$i := .Data.Issue}}{{template "repohead" $r}}{{template "repotabs" $r}}
-<h2>{{$i.Title}} <span class="muted">#{{$i.Number}}</span> <span class="badge">{{$i.State}}</span></h2>
-<p class="muted">{{$i.Author}} opened this issue {{$i.CreatedAt.Format "2006-01-02"}}{{if $i.Assignee}} · assigned to {{$i.Assignee}}{{end}}</p>
-<p>{{range $i.Labels}}<span class="label" style="background:{{.Color}}">{{.Name}}</span> {{end}}</p>
-<div class="card md">{{.Data.HTML}}</div>
-{{if .Data.CanEdit}}<details><summary>Edit</summary><form method="post" action="{{.Data.Base}}" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>Title<input name="title" value="{{$i.Title}}" required maxlength="256"></label><label>Description<textarea name="body" rows="8">{{$i.Body}}</textarea></label><button>Save</button></form></details>
-<form method="post" action="{{.Data.Base}}/state" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}">{{if eq $i.State "open"}}<input type="hidden" name="state" value="closed"><button class="danger">Close issue</button>{{else}}<input type="hidden" name="state" value="open"><button>Reopen issue</button>{{end}}</form>{{end}}
-{{if .Data.CanWrite}}<div class="card">
-<form method="post" action="{{.Data.Base}}/assignee" class="filters"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="assignee"><option value="0">Unassigned</option>{{range .Data.Assignable}}<option value="{{.ID}}"{{if eq .Username $i.Assignee}} selected{{end}}>{{.Username}}</option>{{end}}</select><button>Assign</button></form>
-{{range $i.Labels}}<form method="post" action="{{$.Data.Base}}/labels" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="op" value="remove"><input type="hidden" name="label" value="{{.ID}}"><button class="danger" title="Remove label">{{.Name}} ×</button></form> {{end}}
-{{if .Data.FreeLabels}}<form method="post" action="{{.Data.Base}}/labels" class="filters"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="label">{{range .Data.FreeLabels}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select><button>Add label</button></form>{{end}}</div>{{end}}
-<h3>{{len .Data.Comments}} comments</h3>
-{{range .Data.Comments}}<div class="card" id="c{{.ID}}"><div class="muted">{{.Author}} commented {{.CreatedAt.Format "2006-01-02 15:04"}}{{if ne .UpdatedAt .CreatedAt}} (edited){{end}}</div><div class="md">{{.HTML}}</div>
-{{if .CanEdit}}<details><summary>Edit</summary><form method="post" action="{{$.Data.Base}}/comments/{{.ID}}"><input type="hidden" name="csrf" value="{{$.CSRF}}"><textarea name="body" rows="5">{{.Body}}</textarea><button>Save</button></form></details>
-<form method="post" action="{{$.Data.Base}}/comments/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Delete</button></form>{{end}}</div>{{end}}
-{{if .Data.CanComment}}<form method="post" action="{{.Data.Base}}/comments" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Comment (markdown)<textarea name="body" rows="5" required></textarea></label><button>Comment</button></form>
-{{else if not .User}}<p class="muted"><a href="/login">Sign in</a> to comment.</p>{{end}}{{end}}
+<div class="mb-3"><h1 class="f1-light">{{$i.Title}} <span class="color-fg-muted">#{{$i.Number}}</span></h1>
+<div class="d-flex flex-items-center gap-2 color-fg-muted"><span class="State {{if eq $i.State "open"}}State--open{{else}}State--merged{{end}}">{{if eq $i.State "open"}}{{icon "issue-opened"}}{{else}}{{icon "issue-closed"}}{{end}} {{$i.State}}</span>
+<span><strong>{{$i.Author}}</strong> opened this issue {{$i.CreatedAt.Format "2006-01-02"}} · {{len .Data.Comments}} comments</span></div></div>
+<div class="d-flex flex-column flex-md-row gap-4">
+<div class="flex-auto min-width-0">
+<div class="Box mb-3"><div class="Box-header d-flex flex-items-center flex-justify-between"><span><strong>{{$i.Author}}</strong> <span class="color-fg-muted">commented {{$i.CreatedAt.Format "2006-01-02"}}</span></span></div><div class="Box-body md markdown-body">{{.Data.HTML}}</div></div>
+{{if .Data.CanEdit}}<details class="mb-3"><summary class="btn btn-sm">{{icon "pencil"}} Edit</summary><form method="post" action="{{.Data.Base}}" class="Box p-3 mt-2"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-group"><div class="form-group-header"><label for="t">Title</label></div><div class="form-group-body"><input class="form-control input-block" id="t" name="title" value="{{$i.Title}}" required maxlength="256"></div></div>
+<div class="form-group"><div class="form-group-header"><label for="b">Description</label></div><div class="form-group-body"><textarea class="form-control input-block" id="b" name="body" rows="8">{{$i.Body}}</textarea></div></div><button class="btn btn-primary">Save</button></form></details>{{end}}
+<div class="ml-3 pl-3 border-left">
+{{range .Data.Comments}}<div class="Box mb-3" id="c{{.ID}}"><div class="Box-header d-flex flex-items-center flex-justify-between"><span><strong>{{.Author}}</strong> <span class="color-fg-muted">commented {{.CreatedAt.Format "2006-01-02 15:04"}}{{if ne .UpdatedAt .CreatedAt}} · edited{{end}}</span></span>
+{{if .CanEdit}}<form method="post" action="{{$.Data.Base}}/comments/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn-octicon btn-octicon-danger" aria-label="Delete comment">{{icon "trash"}}</button></form>{{end}}</div>
+<div class="Box-body md markdown-body">{{.HTML}}</div>
+{{if .CanEdit}}<div class="Box-footer"><details><summary class="btn btn-sm">{{icon "pencil"}} Edit</summary><form method="post" action="{{$.Data.Base}}/comments/{{.ID}}" class="mt-2"><input type="hidden" name="csrf" value="{{$.CSRF}}"><textarea class="form-control input-block" name="body" rows="5" aria-label="Comment">{{.Body}}</textarea><button class="btn btn-primary mt-2">Save</button></form></details></div>{{end}}</div>{{end}}</div>
+{{if .Data.CanComment}}<form method="post" action="{{.Data.Base}}/comments" class="Box mb-3"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="Box-header"><label for="cbody" class="text-bold">Add a comment (markdown)</label></div><div class="Box-body"><textarea class="form-control input-block" id="cbody" name="body" rows="5" required></textarea></div>
+<div class="Box-footer d-flex flex-justify-end gap-2"><button class="btn btn-primary">Comment</button>
+{{if .Data.CanEdit}}<button class="btn {{if eq $i.State "open"}}btn-danger{{end}}" formaction="{{.Data.Base}}/state" formnovalidate name="state" value="{{if eq $i.State "open"}}closed{{else}}open{{end}}">{{if eq $i.State "open"}}{{icon "issue-closed"}} Close issue{{else}}{{icon "issue-opened"}} Reopen issue{{end}}</button>{{end}}</div></form>
+{{else if not .User}}<p class="color-fg-muted"><a href="/login">Sign in</a> to comment.</p>{{end}}
+{{if and .Data.CanEdit (not .Data.CanComment)}}<form method="post" action="{{.Data.Base}}/state"><input type="hidden" name="csrf" value="{{.CSRF}}">{{if eq $i.State "open"}}<input type="hidden" name="state" value="closed"><button class="btn btn-danger">Close issue</button>{{else}}<input type="hidden" name="state" value="open"><button class="btn">Reopen issue</button>{{end}}</form>{{end}}
+</div>
+<div class="col-md-3 flex-shrink-0">
+<div class="mb-3 pb-3 border-bottom"><h3 class="discussion-sidebar-heading text-bold f6 color-fg-muted">Assignee</h3>
+{{if $i.Assignee}}<div class="d-flex flex-items-center gap-1 mb-2"><span class="avatar-initial avatar-initial--sm">{{initial $i.Assignee}}</span> {{$i.Assignee}}</div>{{else}}<span class="color-fg-muted f6">No one assigned</span>{{end}}
+{{if .Data.CanWrite}}<form method="post" action="{{.Data.Base}}/assignee" class="d-flex gap-1 mt-2"><input type="hidden" name="csrf" value="{{.CSRF}}"><select class="form-select" name="assignee" aria-label="Assignee"><option value="0">Unassigned</option>{{range .Data.Assignable}}<option value="{{.ID}}"{{if eq .Username $i.Assignee}} selected{{end}}>{{.Username}}</option>{{end}}</select><button class="btn btn-sm">Assign</button></form>{{end}}</div>
+<div class="mb-3"><h3 class="discussion-sidebar-heading text-bold f6 color-fg-muted">Labels</h3>
+{{range $i.Labels}}<div class="d-flex flex-items-center flex-justify-between mb-1"><span class="IssueLabel" style="background:{{.Color}}">{{.Name}}</span>
+{{if $.Data.CanWrite}}<form method="post" action="{{$.Data.Base}}/labels"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="op" value="remove"><input type="hidden" name="label" value="{{.ID}}"><button class="btn-octicon" title="Remove label" aria-label="Remove label {{.Name}}">{{icon "x"}}</button></form>{{end}}</div>
+{{else}}<span class="color-fg-muted f6">None yet</span>{{end}}
+{{if and .Data.CanWrite .Data.FreeLabels}}<form method="post" action="{{.Data.Base}}/labels" class="d-flex gap-1 mt-2"><input type="hidden" name="csrf" value="{{.CSRF}}"><select class="form-select" name="label" aria-label="Label">{{range .Data.FreeLabels}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select><button class="btn btn-sm">Add</button></form>{{end}}</div>
+</div></div>{{end}}

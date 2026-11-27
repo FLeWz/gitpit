@@ -1,14 +1,14 @@
-{{define "content"}}<h1>Runners</h1>
-<table><tr><th>Name</th><th>Scope</th><th>Executors</th><th>Tags</th><th>Version</th><th>Last seen</th><th></th></tr>
-{{range .Data.Runners}}<tr><td>{{.Name}}</td><td>{{.Scope}}</td><td>{{join .Executors ", "}}</td><td>{{join .Tags ", "}}</td><td>{{.Version}}</td><td>{{with .LastSeen}}{{.Format "2006-01-02 15:04:05"}}{{else}}never{{end}}</td>
-<td><form method="post" action="/admin/runners/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Delete</button></form></td></tr>
-{{else}}<tr><td colspan="7" class="muted">No runners.</td></tr>{{end}}</table>
-<h2>Instance registration tokens</h2>
-{{if .Data.Secret}}<pre class="secret">gitpit-runner --url {{.Data.BaseURL}} --registration-token {{.Data.Secret}}</pre>{{end}}
-<table>{{range .Data.Tokens}}<tr><td>Token #{{.ID}}</td><td>created {{.CreatedAt.Format "2006-01-02 15:04"}}</td>
-<td><form method="post" action="/admin/runners/tokens/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Revoke</button></form></td></tr>
-{{else}}<tr><td class="muted">No registration tokens.</td></tr>{{end}}</table>
-<form method="post" action="/admin/runners/tokens" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Create registration token</button></form>
-<h2>VM base images</h2>
-<table><tr><th>Image (use as <code>image:</code> with <code>executor: vm</code>)</th><th>Size</th></tr>
-{{range .Data.Images}}<tr><td>{{.Name}}</td><td>{{.Size}} bytes</td></tr>{{else}}<tr><td colspan="2" class="muted">No <code>*.qcow2</code> images in <code>vm/images</code>. See <code>docs/VM-IMAGES.md</code> for how to download Ubuntu or Debian cloud images.</td></tr>{{end}}</table>{{end}}
+{{define "content"}}<div class="Subhead"><h2 class="Subhead-heading">Runners</h2></div>
+<div class="Box mb-4">{{range .Data.Runners}}<div class="Box-row d-flex flex-items-center">{{icon "server"}}<div class="flex-auto ml-2"><strong>{{.Name}}</strong> <span class="Label Label--secondary">{{.Scope}}</span> <span class="color-fg-muted f6">{{.Version}} · last seen {{with .LastSeen}}{{.Format "2006-01-02 15:04:05"}}{{else}}never{{end}}</span>
+<div><span class="Label Label--accent mr-1">{{join .Executors ", "}}</span>{{if .Tags}}<span class="Label Label--secondary">{{join .Tags ", "}}</span>{{end}}</div></div>
+<form method="post" action="/admin/runners/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-danger btn-sm">{{icon "trash"}} Delete</button></form></div>
+{{else}}<div class="blankslate">No runners.</div>{{end}}</div>
+<div class="Subhead"><h3 class="Subhead-heading">Instance registration tokens</h3><div class="Subhead-actions"><form method="post" action="/admin/runners/tokens"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-sm">{{icon "plus"}} Create registration token</button></form></div></div>
+{{if .Data.Secret}}<div class="flash flash-success mb-3"><pre class="secret">gitpit-runner --url {{.Data.BaseURL}} --registration-token {{.Data.Secret}}</pre></div>{{end}}
+<div class="Box mb-4">{{range .Data.Tokens}}<div class="Box-row d-flex flex-items-center">{{icon "key"}}<span class="flex-auto ml-2">Token #{{.ID}} <span class="color-fg-muted">created {{.CreatedAt.Format "2006-01-02 15:04"}}</span></span>
+<form method="post" action="/admin/runners/tokens/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-danger btn-sm">Revoke</button></form></div>
+{{else}}<div class="blankslate">No registration tokens.</div>{{end}}</div>
+<div class="Subhead"><h3 class="Subhead-heading">VM base images</h3></div>
+<p class="color-fg-muted">Use the name as <code>image:</code> with <code>executor: vm</code>.</p>
+<div class="Box">{{range .Data.Images}}<div class="Box-row d-flex">{{icon "container"}}<span class="flex-auto ml-2">{{.Name}}</span><span class="color-fg-muted">{{.Size}} bytes</span></div>
+{{else}}<div class="blankslate">No <code>*.qcow2</code> images in <code>vm/images</code>. See <code>docs/VM-IMAGES.md</code> for how to download Ubuntu or Debian cloud images.</div>{{end}}</div>{{end}}

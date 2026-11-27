@@ -1,6 +1,6 @@
 {{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
-<h2>Run pipeline</h2>
-<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/pipelines" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>Branch or tag<select name="ref">{{$sel := .Data.Ref}}{{range .Data.Refs}}<option{{if eq .Name $sel}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
-<label>Variables (optional, one <code>KEY=value</code> per line)<textarea name="vars" rows="4">{{.Data.Vars}}</textarea></label>
-<button>Run pipeline</button></form>{{end}}
+<div class="container-md"><div class="Subhead"><h2 class="Subhead-heading">Run pipeline</h2></div>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/pipelines"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-group"><div class="form-group-header"><label for="ref">Branch or tag</label></div><div class="form-group-body"><select class="form-select" id="ref" name="ref">{{$sel := .Data.Ref}}{{range .Data.Refs}}<option{{if eq .Name $sel}} selected{{end}}>{{.Name}}</option>{{end}}</select></div></div>
+<div class="form-group"><div class="form-group-header"><label for="vars">Variables (optional, one <code>KEY=value</code> per line)</label></div><div class="form-group-body"><textarea class="form-control" id="vars" name="vars" rows="4">{{.Data.Vars}}</textarea></div></div>
+<div class="form-actions"><button class="btn btn-primary">{{icon "play"}} Run pipeline</button></div></form></div>{{end}}

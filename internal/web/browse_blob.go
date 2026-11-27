@@ -6,6 +6,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
 	"path"
 	"strconv"
 	"strings"
@@ -96,7 +97,8 @@ func (b *bctx) blob(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rc.Close()
 	d := b.page(r, "code", map[string]any{"Size": size, "RawURL": b.url("raw", b.path), "BlameURL": b.url("blame", b.path),
-		"Crumbs": b.crumbs("blob"), "RefSelect": b.refSelect("tree"), "RefKind": b.kind})
+		"HistoryURL": b.url("commits", "") + "?path=" + url.QueryEscape(b.path),
+		"Crumbs":     b.crumbs("blob"), "RefSelect": b.refSelect("tree"), "RefKind": b.kind})
 	_, isImg := imageTypes[strings.ToLower(path.Ext(b.path))]
 	switch {
 	case isImg:

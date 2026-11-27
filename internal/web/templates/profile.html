@@ -1,9 +1,11 @@
-{{define "content"}}<div class="profile"><span class="avatar">{{.Data.Initial}}</span><div><h1>{{.Data.Owner.Username}}</h1>
-<span class="muted">Joined {{.Data.Owner.CreatedAt.Format "2006-01-02"}}</span></div></div>
-<form method="get" class="filters"><input name="q" value="{{.Data.Opts.Search}}" placeholder="Find a repository…">
-<select name="sort"><option value="updated"{{if eq .Data.Opts.Sort "updated"}} selected{{end}}>Last updated</option><option value="name"{{if eq .Data.Opts.Sort "name"}} selected{{end}}>Name</option></select>
-<select name="visibility"><option value="">All</option><option value="public"{{if eq .Data.Opts.Visibility "public"}} selected{{end}}>Public</option><option value="private"{{if eq .Data.Opts.Visibility "private"}} selected{{end}}>Private</option></select>
-<button>Filter</button>{{if .Data.Self}} <a href="/new">New repository</a>{{end}}</form>
-<ul class="repos">{{range .Data.Repos}}<li><a href="/{{.Owner}}/{{.Name}}">{{.Name}}</a> <span class="badge">{{.Visibility}}</span>{{if .Archived}} <span class="badge">archived</span>{{end}}
-{{if .Description}}<p class="muted">{{.Description}}</p>{{end}}<span class="muted">Updated {{.UpdatedAt.Format "2006-01-02 15:04"}}</span></li>
-{{else}}<li class="muted">No repositories.</li>{{end}}</ul>{{end}}
+{{define "content"}}<div class="d-flex flex-column flex-md-row">
+<aside class="col-12 col-md-3 mr-md-4 mb-4"><span class="avatar-lg" aria-hidden="true">{{.Data.Initial}}</span>
+<h1 class="f2 mt-2 mb-0">{{.Data.Owner.Username}}</h1><p class="color-fg-muted mb-1">{{icon "repo"}} {{len .Data.Repos}} {{if eq (len .Data.Repos) 1}}repository{{else}}repositories{{end}}</p><p class="color-fg-muted">{{icon "clock"}} Joined {{.Data.Owner.CreatedAt.Format "2006-01-02"}}</p>
+{{if .Data.Self}}<a class="btn btn-block" href="/settings/password">Account settings</a>{{end}}</aside>
+<div class="flex-1 min-width-0"><form method="get" class="d-flex flex-wrap flex-items-center mb-3" style="gap:8px"><input class="form-control flex-1" name="q" value="{{.Data.Opts.Search}}" placeholder="Find a repository…" aria-label="Find a repository">
+<select class="form-select" name="sort" aria-label="Sort"><option value="updated"{{if eq .Data.Opts.Sort "updated"}} selected{{end}}>Last updated</option><option value="name"{{if eq .Data.Opts.Sort "name"}} selected{{end}}>Name</option></select>
+<select class="form-select" name="visibility" aria-label="Visibility"><option value="">All</option><option value="public"{{if eq .Data.Opts.Visibility "public"}} selected{{end}}>Public</option><option value="private"{{if eq .Data.Opts.Visibility "private"}} selected{{end}}>Private</option></select>
+<button class="btn">Filter</button>{{if .Data.Self}}<a class="btn btn-primary" href="/new">{{icon "repo"}} New repository</a>{{end}}</form>
+{{if .Data.Repos}}<div class="Box">{{range .Data.Repos}}<div class="Box-row"><a class="h4" href="/{{.Owner}}/{{.Name}}">{{.Name}}</a> <span class="Label Label--secondary ml-1">{{.Visibility}}</span>{{if .Archived}} <span class="Label Label--attention">archived</span>{{end}}
+{{if .Description}}<p class="color-fg-muted mb-1">{{.Description}}</p>{{end}}<span class="color-fg-muted f6">Updated <time datetime="{{.UpdatedAt.Format "2006-01-02T15:04:05Z07:00"}}" title="{{.UpdatedAt.Format "2006-01-02 15:04"}}">{{ago .UpdatedAt}}</time></span></div>{{end}}</div>
+{{else}}<div class="blankslate">{{icon "repo" 32}}<h3 class="blankslate-heading">No repositories</h3><p>{{if .Data.Opts.Search}}Nothing matches your search.{{else if .Data.Self}}Create your first repository to get started.{{else}}This user has no repositories you can see.{{end}}</p></div>{{end}}</div></div>{{end}}

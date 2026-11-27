@@ -124,7 +124,7 @@ func TestMergeRequestsUI(t *testing.T) {
 		t.Fatal("commits tab")
 	}
 	files := code(b, "GET", "/alice/pub/merge_requests/1?tab=files", nil, 200)
-	if !strings.Contains(files, "b.txt") || !strings.Contains(files, `class="cmt"`) || !strings.Contains(files, `id="inline-form"`) {
+	if !strings.Contains(files, "b.txt") || !strings.Contains(files, `class="cmt `) || !strings.Contains(files, `id="inline-form"`) {
 		t.Fatalf("files tab:\n%s", files)
 	}
 
@@ -153,7 +153,7 @@ func TestMergeRequestsUI(t *testing.T) {
 		t.Fatalf("writer view:\n%s", p)
 	}
 	code(c, "POST", "/alice/pub/merge_requests/1/approve", nil, 303)
-	if p = code(c, "GET", "/alice/pub/merge_requests/1", nil, 200); !strings.Contains(p, "<strong>1</strong>") {
+	if p = code(c, "GET", "/alice/pub/merge_requests/1", nil, 200); !strings.Contains(p, "Approvals: 1") {
 		t.Fatal("approval count")
 	}
 	// close / reopen by the author, then merge with an overridden strategy + delete source branch
@@ -180,7 +180,7 @@ func TestMergeRequestsUI(t *testing.T) {
 	code(b, "POST", "/alice/pub/merge_requests", url.Values{"source": {"x"}, "target": {"main"}, "title": {"X"}}, 303)
 	code(b, "POST", "/alice/pub/merge_requests", url.Values{"source": {"y"}, "target": {"main"}, "title": {"Y"}}, 303)
 	code(c, "POST", "/alice/pub/merge_requests/2/merge", url.Values{"strategy": {"merge"}}, 303)
-	if p = code(c, "GET", "/alice/pub/merge_requests/3", nil, 200); !strings.Contains(p, "has conflicts") || !strings.Contains(p, "<code>a.txt</code>") || !strings.Contains(p, "disabled>Merge") {
+	if p = code(c, "GET", "/alice/pub/merge_requests/3", nil, 200); !strings.Contains(p, "has conflicts") || !strings.Contains(p, "<code>a.txt</code>") || !strings.Contains(p, "disabled><svg") {
 		t.Fatalf("conflict page:\n%s", p)
 	}
 	if p = code(c, "POST", "/alice/pub/merge_requests/3/merge", url.Values{"strategy": {"merge"}}, 422); !strings.Contains(p, "conflicts in a.txt") {

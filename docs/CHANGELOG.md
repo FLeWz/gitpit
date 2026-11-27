@@ -133,3 +133,19 @@ githttp tries PAT first, then username/email + account password (full access; 40
 - **Bug fixed: breadcrumbs 404.** On blob/blame pages `crumbs("blob"|"blame")` used the file kind for every segment, so parent directories linked to `/blob/<ref>/<dir>` (404, a directory is not a blob). Now only the last segment uses the file kind, parents link to `/tree/`. Test: `TestBreadcrumbLinksResolve` (nested dirs, spaces/unicode/`#`, trailing slash, `feature/x-y` refs, ref selector).
 - Bug fixed: `browse.js` was included twice on blob pages (`let anchor` redeclared, line highlighting dead); it is now `static/app.js`, loaded once from the layout. Chroma light rules no longer leak into dark mode (wrapped in `not (prefers-color-scheme:dark)`).
 - Playwright UI tests (dev only): `ui-tests/`, persistent profile `.playwright-profile/`, `make ui-test` / `make ui-dev` / `make ui-seed` (`scripts/ui-dev.sh`: DB `gitpit_ui` in `gitpit-test-pg`, `127.0.0.1:13001`, data `.ui-data`). Never the live deployment. Guide: docs/UI.md.
+
+## UI: browse pages in Primer (repo home, tree, blob, blame, commits, commit/diff, compare, branches/tags, search, codenav panel)
+- Repo home: Box file table (icon, name, last commit, date), latest-commit header, Code dropdown with HTTPS/SSH URLs + copy buttons (`data-copy-val`, app.js), README in a Box. Blob: Raw/Copy/Blame/History toolbar (`data-copy-url` fetches raw). Commits grouped by date; `/commits/<ref>?path=` gives per-file history (Log already validates the path). `diffs` partial: collapsible per-file `<details>` with +/- counts, unified/split toggle. New icon `arrow-right`. Legacy browse rules removed from app.css; added `gap-2/3`.
+- `browse.spec.ts` (light+dark, all browse pages, no console/CSP errors).
+
+## CI + admin pages restyled (Primer/Octicons)
+- Pipelines list (status icons via `ciIcon` template func, branch/commit Labels), pipeline stage columns (Box per stage, job rows with icons/needs/play), job page (header, duration/runner/image, artifacts, retry/cancel, dark log), run form, CI lint, repo CI settings, admin users/invites/runners/settings/stats now use Box/Subhead/form-group/Label. Dropped `.st-*` rules from app.css. Not done: live-log follow toggle.
+- UI tests: `ui-tests/seed-ci.mjs` (SQL-seeds pipelines/jobs/logs/runners into the slot DB) and `tests/ci-admin.spec.ts`.
+
+## UI: account / auth / profile / repo settings / markdown (slot 4)
+- Primer restyle: login/setup/invite/reset (centered card + logo), profile (initials avatar sidebar, repo count, search/sort/visibility filter, Label per repo, "updated ago", blankslate), new repo, import status, account settings with left `menu` sidebar (`settingsnav`/`settingsend`; entry from the template name), repo settings with left sidebar (`repo.Repo.SettingsTab`, `reposettingsend` closes it) and a red Danger zone (typed `owner/name` for transfer/delete), friendly error pages (`Page.ErrPage` suppresses the duplicate flash). Legacy `.card/.narrow/.badge/.tabs/.profile/.filters/ul.repos/.flash.error|ok` rules removed.
+- Markdown: one policy in `issue.newPolicy` (UGC + read-only task checkboxes + `align` on th/td; still no style/handlers), `issue.GFM` (tables with `align` attr, strikethrough, task lists, linkify) used by issues/MRs and README; output is wrapped in `<div class="markdown-body">` (`issue.Sanitize`). Tests: `TestMarkdownGFM`, `TestReadmeGFM`.
+- Playwright: `ui-tests/tests/account.spec.ts`. Not done: "Public profile" settings entry links to the profile (no profile-edit handler exists); import is a section of the new-repo form, not a tab.
+
+## UI track 2: issues + merge requests (Primer)
+- Restyled issues (list, new, page with timeline + sidebar, labels), merge requests (list, new, page with merge box/approvals/pipeline, commits, diff with inline comments, check-out box), pending queue, anonymous MR page. Tests: new ui-tests/tests/track.spec.ts; Go assertions updated for new markup.

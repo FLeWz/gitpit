@@ -245,3 +245,25 @@ func TestMarkdown(t *testing.T) {
 		t.Error("RenderMarkdown must not link refs")
 	}
 }
+
+func TestMarkdownGFM(t *testing.T) {
+	for _, c := range []struct{ in, want, not string }{
+		{"| a | b |\n|:-:|--:|\n| 1 | 2 |", `<table>`, ""},
+		{"| a | b |\n|:-:|--:|\n| 1 | 2 |", `align="center"`, "style"},
+		{"~~gone~~", "<del>gone</del>", ""},
+		{"- [x] done\n- [ ] todo", `type="checkbox"`, "<script"},
+		{"- [x] done", `disabled`, ""},
+		{"<input type=text onfocus=alert(1) autofocus>", "", "onfocus"},
+		{"<input type=checkbox onclick=alert(1)>", "", "onclick"},
+		{"<td style=\"x\" align=\"javascript:1\">", "", "style"},
+		{"<table><tr><td style=\"background:url(x)\">x</td></tr></table>", "", "style"},
+	} {
+		got := string(RenderMarkdown(c.in))
+		if !strings.Contains(got, c.want) || c.not != "" && strings.Contains(got, c.not) {
+			t.Errorf("%q -> %s", c.in, got)
+		}
+		if !strings.HasPrefix(got, `<div class="markdown-body">`) {
+			t.Errorf("not wrapped: %s", got)
+		}
+	}
+}

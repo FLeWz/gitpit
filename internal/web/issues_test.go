@@ -105,7 +105,7 @@ func TestIssuesUI(t *testing.T) {
 	lid := regexp.MustCompile(`/labels/(\d+)"`).FindStringSubmatch(code(a, "GET", "/alice/pub/labels", nil, 200))[1]
 	code(a, "POST", "/alice/pub/issues/1/labels", url.Values{"label": {lid}}, 303)
 	code(a, "POST", "/alice/pub/issues/1/assignee", url.Values{"assignee": {"1"}}, 303)
-	if p := code(b, "GET", "/alice/pub/issues", nil, 200); !strings.Contains(p, "assigned to alice") || !strings.Contains(p, "&lt;b&gt;bug") {
+	if p := code(b, "GET", "/alice/pub/issues", nil, 200); !strings.Contains(p, "Assigned to alice") || !strings.Contains(p, "&lt;b&gt;bug") {
 		t.Fatalf("list:\n%s", p)
 	}
 

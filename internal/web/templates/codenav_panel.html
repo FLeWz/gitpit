@@ -1,6 +1,6 @@
-{{define "panel"}}<div class="cn-head"><strong>{{.Name}}</strong> <a href="#" data-close>close</a></div>
-{{if ne .Status "done"}}<p class="muted">{{if eq .Status "error"}}Indexing this commit failed.{{else}}Indexing… try again in a moment.{{end}}</p>
-{{else}}{{if .Fallback}}<p class="muted">Search-based, may be imprecise (language not supported for code navigation).</p>
-{{else}}<h4>Definitions</h4>{{range .Defs}}<div><a href="{{.URL}}">{{.Path}}</a> <span class="badge">{{.Kind}}</span></div>{{else}}<p class="muted">No definition found.</p>{{end}}{{end}}
-<h4>References</h4>{{range .Refs}}<div class="cn-file"><a href="{{.URL}}">{{.Path}}</a>{{range .Lines}}<div><a href="{{.URL}}">{{.N}}</a> <code>{{.Text}}</code></div>{{end}}</div>{{else}}<p class="muted">No references found.</p>{{end}}
-{{if .More}}<a href="{{.More}}" data-more>More…</a>{{end}}{{end}}{{end}}
+{{define "panel"}}<div class="Box-header d-flex flex-items-center flex-justify-between py-2"><strong class="text-mono">{{.Name}}</strong> <a class="btn-octicon" href="#" data-close aria-label="Close">{{icon "x"}}</a></div>
+{{if ne .Status "done"}}<div class="Box-body color-fg-muted">{{if eq .Status "error"}}Indexing this commit failed.{{else}}Indexing… try again in a moment.{{end}}</div>
+{{else}}{{if .Fallback}}<div class="flash flash-warn m-2 f6">Search-based, may be imprecise (language not supported for code navigation).</div>
+{{else}}<div class="Box-header py-1 f6 text-bold">Definitions</div>{{range .Defs}}<div class="Box-row py-2"><a href="{{.URL}}">{{.Path}}</a> <span class="Label Label--secondary">{{.Kind}}</span></div>{{else}}<div class="Box-row color-fg-muted py-2">No definition found.</div>{{end}}{{end}}
+<div class="Box-header py-1 f6 text-bold">References</div>{{range .Refs}}<div class="Box-row py-2"><a class="text-bold" href="{{.URL}}">{{.Path}}</a>{{range .Lines}}<div class="f6"><a class="color-fg-muted mr-2" href="{{.URL}}">{{.N}}</a><code>{{.Text}}</code></div>{{end}}</div>{{else}}<div class="Box-row color-fg-muted py-2">No references found.</div>{{end}}
+{{if .More}}<div class="Box-row py-2"><a href="{{.More}}" data-more>More…</a></div>{{end}}{{end}}{{end}}

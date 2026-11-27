@@ -74,7 +74,7 @@ test('repo page: header, tabs, readme', async ({ page, errors }) => {
   await expect(page.locator('.UnderlineNav-item.selected')).toHaveText(/Code/);
   await expect(page.getByRole('link', { name: /Issues/ }).locator('.Counter')).toHaveText('1');
   await expect(page.getByRole('link', { name: /Merge requests/ }).locator('.Counter')).toHaveText('1');
-  await expect(page.locator('.readme h1')).toHaveText('Demo project');
+  await expect(page.locator('.markdown-body h1').first()).toHaveText('Demo project');
   await shot(page, 'repo');
   await page.goto('/ui_admin/demo/issues');
   await expect(page.locator('.UnderlineNav-item.selected')).toHaveText(/Issues/);

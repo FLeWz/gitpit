@@ -1,12 +1,14 @@
 {{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
-<form method="get" action="/{{$r.Owner}}/{{$r.Name}}/merge_requests/new" class="card filters">
-<label>Source branch <select name="source"><option value="">choose…</option>{{range .Data.Branches}}<option{{if eq . $.Data.Source}} selected{{end}}>{{.}}</option>{{end}}</select></label>
-<label>Target branch <select name="target">{{range .Data.Branches}}<option{{if eq . $.Data.Target}} selected{{end}}>{{.}}</option>{{end}}</select></label>
-<button>Compare</button></form>
-{{if .Data.Commits}}<p class="muted">{{len .Data.Commits}} commit(s){{if .Data.Files}}, {{.Data.Files}} file(s) changed{{end}} · {{.Data.Source}} → {{.Data.Target}}</p>
-<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/merge_requests" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="container-md"><div class="Subhead"><h2 class="Subhead-heading">New merge request</h2></div>
+<form method="get" action="/{{$r.Owner}}/{{$r.Name}}/merge_requests/new" class="Box Box--condensed p-3 mb-3 d-flex flex-items-center flex-wrap gap-2">
+<label>{{icon "git-branch"}} Source <select class="form-select" name="source"><option value="">choose…</option>{{range .Data.Branches}}<option{{if eq . $.Data.Source}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+<span class="color-fg-muted">→</span>
+<label>{{icon "git-branch"}} Target <select class="form-select" name="target">{{range .Data.Branches}}<option{{if eq . $.Data.Target}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+<button class="btn">Compare</button></form>
+{{if .Data.Commits}}<div class="flash mb-3">{{icon "git-commit"}} {{len .Data.Commits}} commit(s){{if .Data.Files}}, {{.Data.Files}} file(s) changed{{end}} · <code>{{.Data.Source}}</code> → <code>{{.Data.Target}}</code></div>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/merge_requests"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <input type="hidden" name="source" value="{{.Data.Source}}"><input type="hidden" name="target" value="{{.Data.Target}}">
-<label>Title<input name="title" value="{{.Data.Title}}" required maxlength="256"></label>
-<label>Description (markdown)<textarea name="body" rows="8">{{.Data.Body}}</textarea></label>
-<button>Create merge request</button></form>
-{{else if .Data.Source}}<p class="muted">Nothing to compare: pick two different branches where the source has new commits.</p>{{end}}{{end}}
+<div class="form-group"><div class="form-group-header"><label for="title">Title</label></div><div class="form-group-body"><input class="form-control input-block" id="title" name="title" value="{{.Data.Title}}" required maxlength="256"></div></div>
+<div class="form-group"><div class="form-group-header"><label for="body">Description (markdown)</label></div><div class="form-group-body"><textarea class="form-control input-block" id="body" name="body" rows="8">{{.Data.Body}}</textarea></div></div>
+<div class="form-actions"><button class="btn btn-primary">Create merge request</button></div></form>
+{{else if .Data.Source}}<div class="blankslate">{{icon "git-pull-request" 24}}<h3>Nothing to compare</h3><p>Pick two different branches where the source has new commits.</p></div>{{end}}</div>{{end}}

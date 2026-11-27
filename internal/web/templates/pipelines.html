@@ -1,10 +1,13 @@
 {{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
-<div class="filters"><span class="muted">{{.Data.Total}} pipelines</span>{{if .Data.CanRun}}<a href="/{{$r.Owner}}/{{$r.Name}}/pipelines/new"><button type="button">Run pipeline</button></a>{{end}}
-<a href="/{{$r.Owner}}/{{$r.Name}}/ci/lint">CI lint</a></div>
-<table><tr><th>Status</th><th>Pipeline</th><th>Ref</th><th>Commit</th><th>Source</th><th>Created</th></tr>
-{{range .Data.Pipelines}}<tr><td><span class="badge st-{{.Status}}">{{.Status}}</span></td>
-<td><a href="/{{$r.Owner}}/{{$r.Name}}/pipelines/{{.ID}}">#{{.ID}}</a></td>
-<td>{{.Ref}}</td><td><a href="/{{$r.Owner}}/{{$r.Name}}/commit/{{.SHA}}"><code>{{printf "%.8s" .SHA}}</code></a></td>
-<td>{{.Source}}{{if .CreatorName}} · {{.CreatorName}}{{end}}</td><td>{{.CreatedAt.Format "2006-01-02 15:04"}}</td></tr>
-{{else}}<tr><td colspan="6" class="muted">No pipelines yet.</td></tr>{{end}}</table>
-<p class="pager">{{if gt .Data.Page 1}}<a href="{{.Data.PrevURL}}">← Newer</a>{{end}}{{if .Data.HasNext}}<a href="{{.Data.NextURL}}">Older →</a>{{end}}</p>{{end}}
+<div class="Subhead"><h2 class="Subhead-heading">Pipelines <span class="Counter">{{.Data.Total}}</span></h2><div class="Subhead-actions">
+<a class="btn btn-sm" href="/{{$r.Owner}}/{{$r.Name}}/ci/lint">{{icon "check"}} CI lint</a>
+{{if .Data.CanRun}}<a class="btn btn-primary btn-sm" href="/{{$r.Owner}}/{{$r.Name}}/pipelines/new">{{icon "play"}} Run pipeline</a>{{end}}</div></div>
+<div class="Box">
+{{range .Data.Pipelines}}<div class="Box-row d-flex flex-items-center">
+<span class="mr-3" title="{{.Status}}">{{ciIcon .Status}}</span>
+<div class="flex-auto min-width-0"><a class="Link--primary text-bold" href="/{{$r.Owner}}/{{$r.Name}}/pipelines/{{.ID}}">Pipeline #{{.ID}}</a> <span class="Label Label--secondary ml-1">{{.Status}}</span>
+<div class="color-fg-muted f6">{{.Source}}{{if .CreatorName}} by {{.CreatorName}}{{end}} · {{.CreatedAt.Format "2006-01-02 15:04"}}</div></div>
+<span class="Label Label--accent mr-3">{{icon "git-branch" 12}} {{.Ref}}</span>
+<a class="Link--secondary" href="/{{$r.Owner}}/{{$r.Name}}/commit/{{.SHA}}">{{icon "git-commit" 12}} <code>{{printf "%.8s" .SHA}}</code></a></div>
+{{else}}<div class="blankslate">{{icon "workflow" 24}}<h3>No pipelines yet</h3></div>{{end}}</div>
+<div class="paginate-container d-flex flex-justify-center mt-3">{{if gt .Data.Page 1}}<a class="btn btn-sm mr-2" href="{{.Data.PrevURL}}">← Newer</a>{{end}}{{if .Data.HasNext}}<a class="btn btn-sm" href="{{.Data.NextURL}}">Older →</a>{{end}}</div>{{end}}

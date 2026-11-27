@@ -64,6 +64,8 @@ type Server struct {
 // Page is the data every layout-based template receives.
 type Page struct {
 	Title, Error, Flash string
+	ErrPage             bool   // error pages render Error themselves (no flash banner)
+	Active              string // settings sidebar entry
 	Data                any
 	User                *user.User // filled by Render
 	CSRF                string     // filled by Render
@@ -127,6 +129,7 @@ func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 // Render executes template `name` inside the shared layout.
 func (s *Server) Render(w http.ResponseWriter, r *http.Request, status int, name string, p Page) {
 	p.User = auth.UserFrom(r.Context())
+	p.Active = strings.TrimPrefix(name, "settings_")
 	if sess := auth.SessionFrom(r.Context()); sess != nil {
 		p.CSRF = sess.CSRF
 	}
@@ -144,15 +147,15 @@ func (s *Server) Render(w http.ResponseWriter, r *http.Request, status int, name
 // Fail logs err and shows a friendly 500 page.
 func (s *Server) Fail(w http.ResponseWriter, r *http.Request, err error) {
 	slog.Error("request failed", "method", r.Method, "path", r.URL.Path, "err", err)
-	s.Render(w, r, http.StatusInternalServerError, "error", Page{Title: "Error", Error: "Something went wrong."})
+	s.Render(w, r, http.StatusInternalServerError, "error", Page{ErrPage: true, Title: "Something went wrong", Error: "Something went wrong."})
 }
 
 func (s *Server) NotFound(w http.ResponseWriter, r *http.Request) {
-	s.Render(w, r, http.StatusNotFound, "error", Page{Title: "Not found", Error: "Not found."})
+	s.Render(w, r, http.StatusNotFound, "error", Page{ErrPage: true, Title: "Page not found", Error: "Not found."})
 }
 
 func (s *Server) Forbidden(w http.ResponseWriter, r *http.Request) {
-	s.Render(w, r, http.StatusForbidden, "error", Page{Title: "Forbidden", Error: "You don't have access to this page."})
+	s.Render(w, r, http.StatusForbidden, "error", Page{ErrPage: true, Title: "Forbidden", Error: "You don't have access to this page."})
 }
 
 // RequireUser wraps a handler: anonymous -> redirect to /login.

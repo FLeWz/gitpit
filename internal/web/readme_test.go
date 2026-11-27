@@ -19,3 +19,13 @@ func TestReadmeLinks(t *testing.T) {
 		t.Errorf("javascript url kept: %s", out)
 	}
 }
+
+func TestReadmeGFM(t *testing.T) {
+	b := &bctx{base: "/o/r", ref: "main"}
+	out := string(b.renderReadme("README.md", []byte("| a |\n|---|\n| [x](y.md) |\n\n- [x] t\n\n~~s~~")))
+	for _, want := range []string{"<table>", `type="checkbox"`, "<del>s</del>", `href="/o/r/blob/main/y.md"`, "markdown-body"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %s in %s", want, out)
+		}
+	}
+}

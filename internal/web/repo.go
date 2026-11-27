@@ -79,6 +79,9 @@ func (s *Server) dispatch(w http.ResponseWriter, r *http.Request) {
 	}
 	rp.ViewerAdmin = repo.Can(viewer, rp, repo.Admin)
 	rp.ActiveTab = activeTab(rest)
+	if rp.ActiveTab == "settings" {
+		rp.SettingsTab, _, _ = strings.Cut(strings.TrimPrefix(strings.TrimPrefix(rest, "/settings"), "/"), "/")
+	}
 	if err := s.Repos.LoadHeader(r.Context(), rp); err != nil {
 		s.Fail(w, r, err)
 		return

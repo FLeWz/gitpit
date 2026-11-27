@@ -1,13 +1,13 @@
-{{define "content"}}<h1>System stats</h1>
-<table>
-<tr><th>Uptime</th><td>{{.Data.Uptime}}</td></tr>
-<tr><th>Goroutines</th><td>{{.Data.Goroutines}}</td></tr>
-<tr><th>Heap in use</th><td>{{.Data.Heap}} bytes</td></tr>
-<tr><th>Memory from OS</th><td>{{.Data.Sys}} bytes</td></tr>
-<tr><th>RSS</th><td>{{if .Data.RSS}}{{.Data.RSS}} bytes{{else}}n/a{{end}}</td></tr>
-<tr><th>Database size</th><td>{{.Data.DBSize}} bytes</td></tr>
-<tr><th>Pending jobs</th><td>{{.Data.Pending}}</td></tr>
-<tr><th>Runners online</th><td>{{.Data.Online}}</td></tr>
-<tr><th>Go</th><td>{{.Data.GoVersion}}</td></tr>
-<tr><th>Git</th><td>{{.Data.Git}}</td></tr></table>
-<h2>Rows</h2><table>{{range .Data.Tables}}<tr><th>{{.Name}}</th><td>{{.Rows}}</td></tr>{{end}}</table>{{end}}
+{{define "content"}}<div class="Subhead"><h2 class="Subhead-heading">System stats</h2></div>
+<div class="Box mb-4"><div class="Box-header"><h3 class="Box-title">Runtime</h3></div>
+<div class="Box-row d-flex"><span class="flex-auto">{{icon "clock"}} Uptime</span><strong>{{.Data.Uptime}}</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">Goroutines</span><strong>{{.Data.Goroutines}}</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">Heap in use</span><strong>{{.Data.Heap}} bytes</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">Memory from OS</span><strong>{{.Data.Sys}} bytes</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">RSS</span><strong>{{if .Data.RSS}}{{.Data.RSS}} bytes{{else}}n/a{{end}}</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">Database size</span><strong>{{.Data.DBSize}} bytes</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">Pending jobs</span><strong>{{.Data.Pending}}</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">Runners online</span><strong>{{.Data.Online}}</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">Go</span><strong>{{.Data.GoVersion}}</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">Git</span><strong>{{.Data.Git}}</strong></div></div>
+<div class="Box"><div class="Box-header"><h3 class="Box-title">Rows</h3></div>{{range .Data.Tables}}<div class="Box-row d-flex"><span class="flex-auto">{{.Name}}</span><span class="Counter">{{.Rows}}</span></div>{{end}}</div>{{end}}

@@ -1,9 +1,9 @@
 {{define "content"}}{{template "repohead" .Data.Repo}}{{template "repotabs" .Data.Repo}}
-{{$r := .Data.Repo}}
-<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/collaborators" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>Username<input name="username" required></label>
-<label>Level<select name="level"><option>read</option><option>write</option><option>admin</option></select></label><button>Add / update</button></form>
-<table><tr><th>User</th><th>Level</th><th></th></tr>
-{{range .Data.Collabs}}<tr><td><a href="/{{.Username}}">{{.Username}}</a></td><td>{{.Level}}</td>
-<td><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/collaborators/{{.UserID}}/remove" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Remove</button></form></td></tr>
-{{else}}<tr><td colspan="3" class="muted">No collaborators.</td></tr>{{end}}</table>{{end}}
+{{$r := .Data.Repo}}<div class="Subhead"><h2 class="Subhead-heading">Collaborators</h2></div>
+<div class="Box mb-4">{{range .Data.Collabs}}<div class="Box-row d-flex flex-items-center"><span class="avatar-initial mr-3">{{initial .Username}}</span><a class="flex-auto text-bold" href="/{{.Username}}">{{.Username}}</a><span class="Label Label--secondary mr-3">{{.Level}}</span>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/collaborators/{{.UserID}}/remove"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-danger btn-sm">Remove</button></form></div>
+{{else}}<div class="blankslate">{{icon "person" 24}}<h3 class="blankslate-heading">No collaborators</h3><p>Add people to give them access.</p></div>{{end}}</div>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/collaborators" class="d-flex flex-items-end flex-wrap" style="gap:8px"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div><label for="cu">Username</label><br><input class="form-control" id="cu" name="username" required></div>
+<div><label for="cl">Level</label><br><select class="form-select" id="cl" name="level"><option>read</option><option>write</option><option>admin</option></select></div>
+<button class="btn btn-primary">Add / update</button></form>{{template "reposettingsend"}}{{end}}

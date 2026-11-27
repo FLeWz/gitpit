@@ -1,7 +1,7 @@
 {{define "content"}}{{template "browsenav" .Data}}
-<form method="get" class="filters"><input name="q" value="{{.Data.Q}}" placeholder="Search code" autofocus><input type="hidden" name="ref" value="{{.Data.Ref}}"><button>Search</button></form>
-{{if and .Data.Q (ne .Data.Status "done")}}<p class="muted">{{if eq .Data.Status "error"}}Indexing this commit failed.{{else if .Data.Status}}Indexing… reload in a moment.{{else}}Nothing to search.{{end}}</p>
-{{else if .Data.TooShort}}<p class="muted">Enter at least 3 characters.</p>
-{{else if .Data.Q}}{{if .Data.Symbols}}<h3>Symbols</h3><ul>{{range .Data.Symbols}}<li><a href="{{.URL}}">{{.Name}}</a> <span class="badge">{{.Kind}}</span> <span class="muted">{{.Path}}</span></li>{{end}}</ul>{{end}}
-<h3>Code</h3>{{range .Data.Hits}}<div class="card"><a href="{{.URL}}"><strong>{{.Path}}</strong></a>{{range .Lines}}<div><a href="{{.URL}}">{{.N}}</a> <code>{{.Text}}</code></div>{{end}}</div>{{else}}<p class="muted">No matches.</p>{{end}}
-{{if .Data.More}}<a href="{{.Data.More}}">Next page</a>{{end}}{{end}}{{end}}
+<form method="get" class="d-flex gap-2 mb-3"><input class="form-control flex-auto" name="q" value="{{.Data.Q}}" placeholder="Search code" aria-label="Search code" autofocus><input type="hidden" name="ref" value="{{.Data.Ref}}"><button class="btn btn-primary">{{icon "search"}} Search</button></form>
+{{if and .Data.Q (ne .Data.Status "done")}}<div class="blankslate">{{if eq .Data.Status "error"}}Indexing this commit failed.{{else if .Data.Status}}Indexing… reload in a moment.{{else}}Nothing to search.{{end}}</div>
+{{else if .Data.TooShort}}<p class="color-fg-muted">Enter at least 3 characters.</p>
+{{else if .Data.Q}}{{if .Data.Symbols}}<div class="Box mb-3"><div class="Box-header"><h3 class="Box-title">Symbols</h3></div>{{range .Data.Symbols}}<div class="Box-row py-2"><a class="text-bold" href="{{.URL}}">{{.Name}}</a> <span class="Label Label--secondary">{{.Kind}}</span> <span class="color-fg-muted">{{.Path}}</span></div>{{end}}</div>{{end}}
+{{range .Data.Hits}}<div class="Box mb-3"><div class="Box-header py-2">{{icon "file"}} <a class="text-bold" href="{{.URL}}">{{.Path}}</a></div>{{range .Lines}}<div class="Box-row py-1 d-flex gap-3 text-mono f6"><a class="color-fg-muted" href="{{.URL}}">{{.N}}</a><span class="flex-auto" style="white-space:pre-wrap">{{.Text}}</span></div>{{end}}</div>{{else}}<div class="blankslate">No matches.</div>{{end}}
+{{if .Data.More}}<a class="btn" href="{{.Data.More}}">Next page</a>{{end}}{{end}}{{end}}

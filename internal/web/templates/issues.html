@@ -1,15 +1,23 @@
 {{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
-<div class="filters"><form method="get" class="filters">
+<div class="d-flex flex-items-center flex-wrap gap-2 mb-3">
+<form method="get" class="d-flex flex-1 flex-items-center flex-wrap gap-2">
 <input type="hidden" name="state" value="{{.Data.State}}">
-<input name="q" value="{{.Data.Filter.Query}}" placeholder="Search issues">
-<select name="label"><option value="">Any label</option>{{range .Data.Labels}}<option{{if eq .Name $.Data.Filter.Label}} selected{{end}}>{{.Name}}</option>{{end}}</select>
-<input name="assignee" value="{{.Data.Filter.Assignee}}" placeholder="Assignee">
-<input name="author" value="{{.Data.Filter.Author}}" placeholder="Author">
-<button>Filter</button></form>
-<a href="/{{$r.Owner}}/{{$r.Name}}/labels">Labels</a>{{if .Data.CanCreate}}<a href="/{{$r.Owner}}/{{$r.Name}}/issues/new"><button type="button">New issue</button></a>{{end}}</div>
-<div class="tabs"><a href="{{.Data.OpenURL}}"{{if eq .Data.State "open"}} class="active"{{end}}>{{.Data.Res.Open}} Open</a><a href="{{.Data.ClosedURL}}"{{if eq .Data.State "closed"}} class="active"{{end}}>{{.Data.Res.Closed}} Closed</a></div>
-<ul class="repos">{{range .Data.Res.Issues}}<li><a href="/{{$r.Owner}}/{{$r.Name}}/issues/{{.Number}}"><strong>{{.Title}}</strong></a>
-{{range .Labels}}<span class="label" style="background:{{.Color}}">{{.Name}}</span> {{end}}
-<div class="muted">#{{.Number}} opened {{.CreatedAt.Format "2006-01-02"}} by {{.Author}}{{if .Assignee}} · assigned to {{.Assignee}}{{end}}{{if .Comments}} · {{.Comments}} comments{{end}}</div></li>
-{{else}}<li class="muted">No issues found.</li>{{end}}</ul>
-<p>{{if gt .Data.Res.Page 1}}<a href="{{.Data.PrevURL}}">← Newer</a> {{end}}{{if .Data.Res.HasNext}}<a href="{{.Data.NextURL}}">Older →</a>{{end}}</p>{{end}}
+<input class="form-control flex-1" name="q" value="{{.Data.Filter.Query}}" placeholder="Search issues" aria-label="Search issues">
+<select class="form-select" name="label" aria-label="Label"><option value="">Any label</option>{{range .Data.Labels}}<option{{if eq .Name $.Data.Filter.Label}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+<input class="form-control" name="assignee" value="{{.Data.Filter.Assignee}}" placeholder="Assignee" aria-label="Assignee">
+<input class="form-control" name="author" value="{{.Data.Filter.Author}}" placeholder="Author" aria-label="Author">
+<button class="btn">{{icon "search"}} Filter</button></form>
+<a class="btn" href="/{{$r.Owner}}/{{$r.Name}}/labels">{{icon "tag"}} Labels</a>{{if .Data.CanCreate}}<a class="btn btn-primary" href="/{{$r.Owner}}/{{$r.Name}}/issues/new">{{icon "plus"}} New issue</a>{{end}}</div>
+<div class="Box">
+<div class="Box-header d-flex gap-3">
+<a class="Link--primary {{if eq .Data.State "open"}}text-bold{{else}}color-fg-muted{{end}}" href="{{.Data.OpenURL}}"{{if eq .Data.State "open"}} aria-current="page"{{end}}>{{icon "issue-opened"}} {{.Data.Res.Open}} Open</a>
+<a class="Link--primary {{if eq .Data.State "closed"}}text-bold{{else}}color-fg-muted{{end}}" href="{{.Data.ClosedURL}}"{{if eq .Data.State "closed"}} aria-current="page"{{end}}>{{icon "check"}} {{.Data.Res.Closed}} Closed</a></div>
+{{range .Data.Res.Issues}}<div class="Box-row d-flex flex-items-start gap-2">
+<span class="{{if eq .State "open"}}color-fg-success{{else}}color-fg-done{{end}} mt-1">{{if eq .State "open"}}{{icon "issue-opened"}}{{else}}{{icon "issue-closed"}}{{end}}</span>
+<div class="flex-auto min-width-0"><a class="Link--primary text-bold" href="/{{$r.Owner}}/{{$r.Name}}/issues/{{.Number}}">{{.Title}}</a>
+{{range .Labels}}<span class="IssueLabel" style="background:{{.Color}}">{{.Name}}</span> {{end}}
+<div class="color-fg-muted f6">#{{.Number}} opened {{.CreatedAt.Format "2006-01-02"}} by {{.Author}}</div></div>
+{{if .Assignee}}<span class="d-flex flex-items-center gap-1 f6" title="Assigned to {{.Assignee}}"><span class="avatar-initial avatar-initial--sm">{{initial .Assignee}}</span>{{.Assignee}}</span>{{end}}
+{{if .Comments}}<a class="Link--secondary f6" href="/{{$r.Owner}}/{{$r.Name}}/issues/{{.Number}}">{{icon "comment"}} {{.Comments}}</a>{{end}}</div>
+{{else}}<div class="blankslate">{{icon "issue-opened" 24}}<h3>No issues found</h3></div>{{end}}</div>
+<div class="paginate-container d-flex flex-justify-center mt-3">{{if gt .Data.Res.Page 1}}<a class="btn btn-sm mr-2" href="{{.Data.PrevURL}}">← Newer</a>{{end}}{{if .Data.Res.HasNext}}<a class="btn btn-sm" href="{{.Data.NextURL}}">Older →</a>{{end}}</div>{{end}}

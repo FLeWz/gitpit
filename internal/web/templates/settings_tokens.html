@@ -1,11 +1,11 @@
-{{define "content"}}{{template "settingsnav"}}<h1>Personal access tokens</h1>
-{{if .Data.New}}<p>Your new token (use as the password for git over HTTPS):</p><pre class="secret">{{.Data.New}}</pre>{{end}}
-<form method="post" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>Name<input name="name" required></label>
-<fieldset><legend>Scopes</legend>{{range .Data.Scopes}}<label class="check"><input type="checkbox" name="scope" value="{{.}}"> {{.}}</label>{{end}}</fieldset>
-<button>Generate token</button></form>
-<table><tr><th>Name</th><th>Scopes</th><th>Created</th><th>Last used</th><th></th></tr>
-{{range .Data.PATs}}<tr><td>{{.Name}}</td><td>{{range .Scopes}}<code>{{.}}</code> {{end}}</td><td>{{.CreatedAt.Format "2006-01-02"}}</td>
-<td>{{if .LastUsed}}{{.LastUsed.Format "2006-01-02"}}{{else}}never{{end}}</td>
-<td><form method="post" action="/settings/tokens/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Delete</button></form></td></tr>
-{{else}}<tr><td colspan="5" class="muted">No tokens yet.</td></tr>{{end}}</table>{{end}}
+{{define "content"}}{{template "settingsnav" .}}<div class="Subhead"><h2 class="Subhead-heading">Personal access tokens</h2></div>
+{{if .Data.New}}<div class="flash flash-success mb-3"><p class="mb-2">Your new token (use it as the password for git over HTTPS):</p><code class="d-block p-2 user-select-all" style="word-break:break-all">{{.Data.New}}</code></div>{{end}}
+<div class="Box mb-4">{{range .Data.PATs}}<div class="Box-row d-flex flex-items-center"><span class="mr-3">{{icon "shield" 20}}</span><div class="flex-auto min-width-0"><div class="text-bold">{{.Name}}</div><div>{{range .Scopes}}<span class="Label Label--secondary mr-1">{{.}}</span>{{end}}</div>
+<div class="color-fg-muted f6">Created {{.CreatedAt.Format "2006-01-02"}} · {{if .LastUsed}}last used {{.LastUsed.Format "2006-01-02"}}{{else}}never used{{end}}</div></div>
+<form method="post" action="/settings/tokens/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-danger btn-sm">Delete</button></form></div>
+{{else}}<div class="blankslate">{{icon "shield" 24}}<h3 class="blankslate-heading">No tokens yet</h3><p>Generate a token to use git or the API without your password.</p></div>{{end}}</div>
+<div class="Subhead"><h3 class="Subhead-heading">Generate new token</h3></div>
+<form method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-group"><div class="form-group-header"><label for="name">Name</label></div><div class="form-group-body"><input class="form-control" id="name" name="name" required></div></div>
+<div class="form-group"><div class="form-group-header"><label>Scopes</label></div>{{range .Data.Scopes}}<div class="form-checkbox"><label><input type="checkbox" name="scope" value="{{.}}"> {{.}}</label></div>{{end}}</div>
+<button class="btn btn-primary">Generate token</button></form>{{template "settingsend"}}{{end}}

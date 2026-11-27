@@ -1,4 +1,4 @@
 {{define "content"}}{{template "browsenav" .Data}}
-<form method="get" action="{{.Data.Base}}/compare/" class="bar"><input name="a" placeholder="base" value="{{.Data.A}}" list="refs"><input name="b" placeholder="compare" value="{{.Data.B}}" list="refs"><button>Compare</button>
+<form method="get" action="{{.Data.Base}}/compare/" class="d-flex flex-items-center gap-2 mb-3"><input class="form-control" name="a" placeholder="base" value="{{.Data.A}}" list="refs" aria-label="Base"><span class="color-fg-muted">{{icon "arrow-right"}}</span><input class="form-control" name="b" placeholder="compare" value="{{.Data.B}}" list="refs" aria-label="Compare"><button class="btn btn-primary">Compare</button>
 <datalist id="refs">{{range .Data.Branches}}<option value="{{.Name}}">{{end}}{{range .Data.Tags}}<option value="{{.Name}}">{{end}}</datalist></form>
-{{if .Data.Files}}<p class="muted">Changes since merge base <code>{{printf "%.7s" .Data.MergeBase}}</code></p>{{template "diffs" .Data}}{{else if .Data.A}}<p class="muted">No differences.</p>{{end}}{{end}}
+{{if .Data.Files}}<p class="color-fg-muted">Changes since merge base <code>{{printf "%.7s" .Data.MergeBase}}</code></p>{{template "diffs" .Data}}{{else if .Data.A}}<div class="blankslate">No differences.</div>{{end}}{{end}}

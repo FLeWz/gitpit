@@ -1,11 +1,12 @@
-{{define "content"}}<h1>Invites</h1>
-{{if .Data.Link}}<pre class="secret">{{.Data.Link}}</pre>{{end}}
-<form method="post" action="/admin/invites" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>Email (optional, pre-fills the sign-up form)<input type="email" name="email"></label>
-<button>Create invite link</button> <span class="muted">Single use, valid {{.Data.TTL}} days.</span></form>
-{{if .User.IsAdmin}}<form method="post" action="/admin/invites/allow" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label class="check"><input type="checkbox" name="allow"{{if .Data.Allow}} checked{{end}}> Let any user create invites</label> <button>Save</button></form>{{end}}
-<table><tr><th>Email</th><th>By</th><th>Created</th><th>Expires</th><th>Status</th><th></th></tr>
-{{range .Data.Invites}}<tr><td>{{.Email}}</td><td>{{.CreatedBy}}</td><td>{{.CreatedAt.Format "2006-01-02"}}</td><td>{{.ExpiresAt.Format "2006-01-02"}}</td><td>{{.Status}}</td>
-<td>{{if eq .Status "active"}}<form method="post" action="/admin/invites/{{.ID}}/revoke" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Revoke</button></form>{{end}}</td></tr>
-{{else}}<tr><td colspan="6" class="muted">No invites.</td></tr>{{end}}</table>{{end}}
+{{define "content"}}<div class="Subhead"><h2 class="Subhead-heading">Invites</h2></div>
+{{if .Data.Link}}<div class="flash flash-success mb-3"><pre class="secret">{{.Data.Link}}</pre></div>{{end}}
+<form method="post" action="/admin/invites" class="Box p-3 mb-3"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-group"><div class="form-group-header"><label for="email">Email (optional, pre-fills the sign-up form)</label></div><div class="form-group-body"><input class="form-control" type="email" id="email" name="email"></div></div>
+<button class="btn btn-primary">{{icon "plus"}} Create invite link</button> <span class="color-fg-muted">Single use, valid {{.Data.TTL}} days.</span></form>
+{{if .User.IsAdmin}}<form method="post" action="/admin/invites/allow" class="mb-3 d-flex flex-items-center"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-checkbox my-0 mr-3"><label><input type="checkbox" name="allow"{{if .Data.Allow}} checked{{end}}> Let any user create invites</label></div><button class="btn btn-sm">Save</button></form>{{end}}
+<div class="Box">{{range .Data.Invites}}<div class="Box-row d-flex flex-items-center"><div class="flex-auto"><strong>{{if .Email}}{{.Email}}{{else}}<span class="color-fg-muted">any email</span>{{end}}</strong>
+<div class="color-fg-muted f6">by {{.CreatedBy}} · created {{.CreatedAt.Format "2006-01-02"}} · expires {{.ExpiresAt.Format "2006-01-02"}}</div></div>
+<span class="Label {{if eq .Status "active"}}Label--success{{else}}Label--secondary{{end}} mr-2">{{.Status}}</span>
+{{if eq .Status "active"}}<form method="post" action="/admin/invites/{{.ID}}/revoke"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-danger btn-sm">Revoke</button></form>{{end}}</div>
+{{else}}<div class="blankslate">No invites.</div>{{end}}</div>{{end}}

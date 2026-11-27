@@ -1,6 +1,6 @@
-{{define "content"}}<form method="post" action="/setup" class="card narrow"><h1>Create the first admin</h1>
-<input type="hidden" name="token" value="{{.Data.Token}}">
-<label>Username<input name="username" value="{{.Data.Username}}" required autofocus></label>
-<label>Email<input type="email" name="email" value="{{.Data.Email}}"></label>
-<label>Password<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
-<button>Create admin</button></form>{{end}}
+{{define "content"}}<div class="auth-wrap"><div class="text-center mb-4"><span class="logo logo-lg" aria-hidden="true"></span><h1 class="f3 text-light mt-3 mb-0">Welcome to Gitpit</h1><p class="color-fg-muted mt-1">Create the first administrator account.</p></div>
+<form method="post" action="/setup" class="Box p-3"><input type="hidden" name="token" value="{{.Data.Token}}">
+<label class="d-block mb-3">Username<input class="form-control input-block mt-1" name="username" value="{{.Data.Username}}" required autofocus></label>
+<label class="d-block mb-3">Email<input class="form-control input-block mt-1" type="email" name="email" value="{{.Data.Email}}"></label>
+<label class="d-block mb-3">Password<input class="form-control input-block mt-1" type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+<button class="btn btn-primary btn-block">Create admin</button></form></div>{{end}}

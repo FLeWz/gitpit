@@ -1,3 +1,4 @@
-{{define "content"}}<form method="post" class="card narrow"><h1>Set a new password</h1>
-<label>New password<input type="password" name="password" autocomplete="new-password" minlength="8" required autofocus></label>
-<button>Set password</button></form>{{end}}
+{{define "content"}}<div class="auth-wrap"><div class="text-center mb-4"><span class="logo logo-lg" aria-hidden="true"></span><h1 class="f3 text-light mt-3 mb-0">Reset your password</h1></div>
+<form method="post" class="Box p-3">
+<label class="d-block mb-3">New password<input class="form-control input-block mt-1" type="password" name="password" autocomplete="new-password" minlength="8" required autofocus></label>
+<button class="btn btn-primary btn-block">Set password</button></form></div>{{end}}

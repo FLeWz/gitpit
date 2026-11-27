@@ -3,6 +3,7 @@ package issue
 import (
 	"bytes"
 	"html/template"
+	"regexp"
 	"strings"
 
 	"github.com/microcosm-cc/bluemonday"
@@ -14,7 +15,24 @@ import (
 	"github.com/yuin/goldmark/util"
 )
 
-var sanitizer = bluemonday.UGCPolicy()
+var sanitizer = newPolicy()
+
+// newPolicy is UGCPolicy plus GFM task-list checkboxes (read-only) and table alignment; still no style, scripts or handlers.
+func newPolicy() *bluemonday.Policy {
+	p := bluemonday.UGCPolicy()
+	p.AllowAttrs("type").Matching(regexp.MustCompile(`^checkbox$`)).OnElements("input")
+	p.AllowAttrs("checked", "disabled").Matching(regexp.MustCompile(`^(|checked|disabled)$`)).OnElements("input")
+	p.AllowAttrs("align").Matching(regexp.MustCompile(`^(left|right|center)$`)).OnElements("th", "td")
+	return p
+}
+
+// GFM is goldmark's GFM set with table alignment as the align attribute (no style attrs reach the sanitizer).
+var GFM = goldmark.WithExtensions(extension.Linkify, extension.NewTable(extension.WithTableCellAlignMethod(extension.TableCellAlignAttribute)), extension.Strikethrough, extension.TaskList)
+
+// Sanitize cleans rendered markdown HTML and wraps it in Primer's markdown-body.
+func Sanitize(html []byte) template.HTML {
+	return template.HTML(`<div class="markdown-body">` + string(sanitizer.SanitizeBytes(html)) + `</div>`)
+}
 
 // RenderMarkdown renders untrusted markdown (goldmark, raw HTML dropped) and sanitizes the result (bluemonday).
 func RenderMarkdown(src string) template.HTML { return RenderMarkdownIn(src, "") }
@@ -22,7 +40,7 @@ func RenderMarkdown(src string) template.HTML { return RenderMarkdownIn(src, "")
 // RenderMarkdownIn is RenderMarkdown plus linking of #123 to issuesURL+"/123" (e.g. "/alice/tool/issues").
 // Empty issuesURL disables the linking.
 func RenderMarkdownIn(src, issuesURL string) template.HTML {
-	opts := []goldmark.Option{goldmark.WithExtensions(extension.GFM)}
+	opts := []goldmark.Option{GFM}
 	if issuesURL != "" {
 		opts = append(opts, goldmark.WithParserOptions(parser.WithInlineParsers(util.Prioritized(refParser{strings.TrimRight(issuesURL, "/")}, 999))))
 	}
@@ -30,7 +48,7 @@ func RenderMarkdownIn(src, issuesURL string) template.HTML {
 	if err := goldmark.New(opts...).Convert([]byte(src), &buf); err != nil {
 		return template.HTML(template.HTMLEscapeString(src))
 	}
-	return template.HTML(sanitizer.SanitizeBytes(buf.Bytes()))
+	return Sanitize(buf.Bytes())
 }
 
 // refParser turns "#123" (not glued to a word, not in code) into a link node.

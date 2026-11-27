@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"gitpit/internal/issue"
 	"html/template"
 	"net/url"
 	"path"
@@ -17,7 +18,7 @@ import (
 // Relative links/images are rewritten to blob/raw URLs of the current ref.
 func (b *bctx) renderReadme(name string, data []byte) template.HTML {
 	if ext := strings.ToLower(path.Ext(name)); ext == ".md" || ext == ".markdown" {
-		md := goldmark.New()
+		md := goldmark.New(issue.GFM)
 		doc := md.Parser().Parse(text.NewReader(data), parser.WithContext(parser.NewContext()))
 		dir := path.Dir(name) // name is the full repo path from ReadmeFinder
 		_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
@@ -34,7 +35,7 @@ func (b *bctx) renderReadme(name string, data []byte) template.HTML {
 		})
 		var buf bytes.Buffer
 		if md.Renderer().Render(&buf, data, doc) == nil {
-			return template.HTML(sanitizer.SanitizeBytes(buf.Bytes()))
+			return issue.Sanitize(buf.Bytes())
 		}
 	}
 	return template.HTML("<pre>" + template.HTMLEscapeString(string(data)) + "</pre>")

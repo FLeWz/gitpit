@@ -210,7 +210,7 @@ func TestAnonymousMergeRequestsWeb(t *testing.T) {
 	}
 	page := b.do("GET", mrPath, nil)
 	body := page.Body.String()
-	if page.Code != 200 || !strings.Contains(body, `<span class="badge">anonymous</span>`) || !strings.Contains(body, "&lt;script&gt;alert(1)&lt;/script&gt;") ||
+	if page.Code != 200 || !strings.Contains(body, `<span class="Label Label--secondary">anonymous</span>`) || !strings.Contains(body, "&lt;script&gt;alert(1)&lt;/script&gt;") ||
 		strings.Contains(body, "<script>alert") || strings.Contains(body, "<img src=x") || strings.Contains(body, "eve@example.com") ||
 		!strings.Contains(body, "<strong>bold</strong>") {
 		t.Fatalf("approved MR page (reader): %d\n%s", page.Code, body)
@@ -221,7 +221,7 @@ func TestAnonymousMergeRequestsWeb(t *testing.T) {
 	if body := a.do("GET", mrPath, nil).Body.String(); !strings.Contains(body, "eve@example.com") {
 		t.Fatal("admin must see the email")
 	}
-	if p := b.do("GET", "/alice/pub/merge_requests", nil).Body.String(); !strings.Contains(p, `<span class="badge">anonymous</span>`) || !strings.Contains(p, "&lt;script&gt;alert(1)&lt;/script&gt;") {
+	if p := b.do("GET", "/alice/pub/merge_requests", nil).Body.String(); !strings.Contains(p, `<span class="Label Label--secondary">anonymous</span>`) || !strings.Contains(p, "&lt;script&gt;alert(1)&lt;/script&gt;") {
 		t.Fatalf("list badge/name:\n%s", p)
 	}
 	if b.do("GET", mrPath, nil); strings.Contains(b.do("GET", mrPath, nil).Body.String(), "Run pipeline") {
@@ -259,8 +259,8 @@ func TestAnonymousMergeRequestsWeb(t *testing.T) {
 	if w := a.post("/alice/pub/settings/anonymous/ban", url.Values{"kind": {"email"}, "value": {"EVE@example.com"}}); w.Code != 200 {
 		t.Fatalf("ban: %d", w.Code)
 	}
-	if p := a.do("GET", "/alice/pub/settings/anonymous", nil).Body.String(); !strings.Contains(p, "<code>eve@example.com</code>") {
-		t.Fatal("ban not listed")
+	if p := a.do("GET", "/alice/pub/settings/anonymous", nil).Body.String(); !strings.Contains(p, "eve@example.com</code>") {
+		t.Fatalf("ban not listed: %s", p)
 	}
 	if w := a.post("/alice/pub/settings/anonymous/ban", url.Values{"kind": {"ip"}, "value": {"not-an-ip"}}); w.Code != 422 {
 		t.Fatalf("bad ip: %d", w.Code)

@@ -1,23 +1,23 @@
 {{define "content"}}{{template "repohead" .Data.Repo}}{{template "repotabs" .Data.Repo}}
-{{$r := .Data.Repo}}
-<form method="post" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}"><h2>General</h2>
-<label>Description<input name="description" value="{{$r.Description}}" maxlength="500"></label>
-<label>Default branch<input name="default_branch" value="{{$r.DefaultBranch}}" required></label>
-<fieldset><legend>Visibility</legend>
-<label class="check"><input type="radio" name="visibility" value="private"{{if ne $r.Visibility "public"}} checked{{end}}> Private</label>
-<label class="check"><input type="radio" name="visibility" value="public"{{if eq $r.Visibility "public"}} checked{{end}}> Public</label></fieldset>
-<label class="check"><input type="checkbox" name="merge_requests"{{if $r.MergeRequestsEnabled}} checked{{end}}> Merge requests</label>
-<label class="check"><input type="checkbox" name="issues"{{if $r.IssuesEnabled}} checked{{end}}> Issues</label>
-<label>Merge strategy<select name="merge_strategy">{{range $s := .Data.Strategies}}<option{{if eq $s $r.MRMergeStrategy}} selected{{end}}>{{$s}}</option>{{end}}</select></label>
-<button>Save</button></form>
-<p class="card"><a href="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous">Anonymous merge requests</a> <span class="muted">(switch, moderation, bans)</span></p>
-<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/archive" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}"><h2>Archive</h2>
-<p class="muted">Archived repositories are read-only.</p><button>{{if $r.Archived}}Unarchive{{else}}Archive{{end}} this repository</button></form>
-{{if .Data.IsOwner}}<h2>Danger zone</h2>
-<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/rename" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>New name<input name="name" required maxlength="100"></label><button class="danger">Rename</button></form>
-<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/transfer" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>Transfer to user<input name="username" required></label>
-<label>Type <code>{{$r.Owner}}/{{$r.Name}}</code> to confirm<input name="confirm" required autocomplete="off"></label><button class="danger">Transfer</button></form>
-<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/delete" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>Type <code>{{$r.Owner}}/{{$r.Name}}</code> to delete this repository permanently<input name="confirm" required autocomplete="off"></label><button class="danger">Delete repository</button></form>{{end}}{{end}}
+{{$r := .Data.Repo}}<div class="Subhead"><h2 class="Subhead-heading">General</h2></div>
+<form method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-group"><div class="form-group-header"><label for="description">Description</label></div><div class="form-group-body"><input class="form-control input-block" id="description" name="description" value="{{$r.Description}}" maxlength="500"></div></div>
+<div class="form-group"><div class="form-group-header"><label for="default_branch">Default branch</label></div><div class="form-group-body"><input class="form-control" id="default_branch" name="default_branch" value="{{$r.DefaultBranch}}" required></div></div>
+<div class="form-group"><div class="form-group-header"><label>Visibility</label></div>
+<div class="form-checkbox"><label><input type="radio" name="visibility" value="public"{{if eq $r.Visibility "public"}} checked{{end}}> Public</label><p class="note">Anyone can see this repository.</p></div>
+<div class="form-checkbox"><label><input type="radio" name="visibility" value="private"{{if ne $r.Visibility "public"}} checked{{end}}> Private</label><p class="note">Only you and collaborators can see it.</p></div></div>
+<div class="form-group"><div class="form-group-header"><label>Features</label></div>
+<div class="form-checkbox"><label><input type="checkbox" name="merge_requests"{{if $r.MergeRequestsEnabled}} checked{{end}}> Merge requests</label></div>
+<div class="form-checkbox"><label><input type="checkbox" name="issues"{{if $r.IssuesEnabled}} checked{{end}}> Issues</label></div></div>
+<div class="form-group"><div class="form-group-header"><label for="merge_strategy">Merge strategy</label></div><div class="form-group-body"><select class="form-select" id="merge_strategy" name="merge_strategy">{{range $s := .Data.Strategies}}<option{{if eq $s $r.MRMergeStrategy}} selected{{end}}>{{$s}}</option>{{end}}</select></div></div>
+<button class="btn btn-primary">Save changes</button></form>
+<div class="Subhead mt-5"><h2 class="Subhead-heading">Danger zone</h2></div>
+<div class="Box Box--danger">
+<div class="Box-row d-flex flex-items-center"><div class="flex-auto"><strong>{{if $r.Archived}}Unarchive{{else}}Archive{{end}} this repository</strong><div class="color-fg-muted f6">Archived repositories are read-only.</div></div>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/archive"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-danger">{{if $r.Archived}}Unarchive{{else}}Archive{{end}}</button></form></div>
+{{if .Data.IsOwner}}<div class="Box-row"><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/rename" class="d-flex flex-items-center"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="flex-auto"><strong>Rename this repository</strong><div class="mt-1"><input class="form-control" name="name" required maxlength="100" aria-label="New name" placeholder="new-name"></div></div><button class="btn btn-danger">Rename</button></form></div>
+<div class="Box-row"><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/transfer"><input type="hidden" name="csrf" value="{{.CSRF}}"><strong>Transfer ownership</strong><div class="color-fg-muted f6 mb-2">Type the new owner's username and <code>{{$r.Owner}}/{{$r.Name}}</code> to confirm.</div>
+<div class="d-flex flex-items-center" style="gap:8px"><input class="form-control" name="username" required aria-label="New owner" placeholder="username"><input class="form-control" name="confirm" required autocomplete="off" aria-label="Type the repository name to confirm" placeholder="{{$r.Owner}}/{{$r.Name}}"><button class="btn btn-danger">Transfer</button></div></form></div>
+<div class="Box-row"><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/delete"><input type="hidden" name="csrf" value="{{.CSRF}}"><strong>Delete this repository</strong><div class="color-fg-muted f6 mb-2">This cannot be undone. Type <code>{{$r.Owner}}/{{$r.Name}}</code> to confirm.</div>
+<div class="d-flex flex-items-center" style="gap:8px"><input class="form-control flex-auto" name="confirm" required autocomplete="off" aria-label="Type the repository name to confirm" placeholder="{{$r.Owner}}/{{$r.Name}}"><button class="btn btn-danger">Delete this repository</button></div></form></div>{{end}}</div>
+{{template "reposettingsend"}}{{end}}

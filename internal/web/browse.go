@@ -11,8 +11,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/microcosm-cc/bluemonday"
-
 	"gitpit/internal/auth"
 	"gitpit/internal/git"
 	"gitpit/internal/repo"
@@ -264,12 +262,11 @@ func (b *bctx) treeWith(w http.ResponseWriter, r *http.Request, extra map[string
 	b.s.Render(w, r, 200, "browse_tree", Page{Title: title, Data: d})
 }
 
-var sanitizer = bluemonday.UGCPolicy()
-
 func (b *bctx) commits(w http.ResponseWriter, r *http.Request) {
 	const per = 30
 	page := max(1, atoi(r.URL.Query().Get("page")))
-	cs, err := b.g.Log(r.Context(), b.ref, "", (page-1)*per, per+1)
+	fpath := r.URL.Query().Get("path") // optional file/dir history; Log validates it
+	cs, err := b.g.Log(r.Context(), b.ref, fpath, (page-1)*per, per+1)
 	if err != nil {
 		b.fail(w, r, err)
 		return
@@ -277,7 +274,7 @@ func (b *bctx) commits(w http.ResponseWriter, r *http.Request) {
 	more := len(cs) > per
 	cs = cs[:min(len(cs), per)]
 	d := b.page(r, "commits", map[string]any{"Commits": cs, "RefSelect": b.refSelect("commits"), "RefKind": b.kind,
-		"Prev": page - 1, "Next": page + 1, "More": more, "Page": page, "CommitsURL": b.url("commits", "")})
+		"Prev": page - 1, "Next": page + 1, "More": more, "Page": page, "CommitsURL": b.url("commits", ""), "Path": fpath})
 	b.s.Render(w, r, 200, "browse_commits", Page{Title: "Commits · " + b.rp.Owner + "/" + b.rp.Name, Data: d})
 }
 

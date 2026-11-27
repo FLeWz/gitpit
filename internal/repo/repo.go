@@ -41,6 +41,7 @@ type Repo struct {
 	// Filled by Store.LoadHeader for the repo tabs (zero elsewhere).
 	ViewerAdmin         bool
 	OpenIssues, OpenMRs int
+	SettingsTab         string // second path segment under /settings ("" = general)
 	ActiveTab           string // set by web.dispatch from the URL: code|issues|mrs|pipelines|search|settings
 }
 

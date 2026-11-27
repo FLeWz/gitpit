@@ -1,14 +1,23 @@
 {{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
-<div class="filters"><form method="get" class="filters">
+<div class="d-flex flex-items-center flex-wrap gap-2 mb-3">
+<form method="get" class="d-flex flex-1 flex-items-center flex-wrap gap-2">
 <input type="hidden" name="state" value="{{.Data.State}}">
-<input name="q" value="{{.Data.Filter.Query}}" placeholder="Search merge requests">
-<input name="author" value="{{.Data.Filter.Author}}" placeholder="Author">
-<button>Filter</button></form>
-{{if .Data.CanCreate}}<a href="/{{$r.Owner}}/{{$r.Name}}/merge_requests/new"><button type="button">New merge request</button></a>{{end}}</div>
-{{if not $r.MergeRequestsEnabled}}<p class="flash error">Merge requests are turned off for this repository. Existing ones are read-only.</p>{{end}}
-<div class="tabs"><a href="{{.Data.OpenURL}}"{{if eq .Data.State "open"}} class="active"{{end}}>{{.Data.Res.Open}} Open</a><a href="{{.Data.MergedURL}}"{{if eq .Data.State "merged"}} class="active"{{end}}>{{.Data.Res.Merged}} Merged</a><a href="{{.Data.ClosedURL}}"{{if eq .Data.State "closed"}} class="active"{{end}}>{{.Data.Res.Closed}} Closed</a></div>
-{{if .Data.Pending}}<p class="flash"><a href="/{{$r.Owner}}/{{$r.Name}}/merge_requests/pending">{{.Data.Pending}} anonymous merge request(s) waiting for review</a></p>{{end}}
-<ul class="repos">{{range .Data.Res.MRs}}<li><a href="/{{$r.Owner}}/{{$r.Name}}/merge_requests/{{.IID}}"><strong>{{.Title}}</strong></a>
-<div class="muted">!{{.IID}} opened {{.CreatedAt.Format "2006-01-02"}} by {{.Author}}{{if .Anonymous}} <span class="badge">anonymous</span>{{end}} · {{if .SourceBranch}}{{.SourceBranch}}{{else}}push{{end}} → {{.TargetBranch}}{{if .Approvals}} · {{.Approvals}} approval(s){{end}}{{if .Comments}} · {{.Comments}} comments{{end}}</div></li>
-{{else}}<li class="muted">No merge requests found.</li>{{end}}</ul>
-<p>{{if gt .Data.Res.Page 1}}<a href="{{.Data.PrevURL}}">← Newer</a> {{end}}{{if .Data.Res.HasNext}}<a href="{{.Data.NextURL}}">Older →</a>{{end}}</p>{{end}}
+<input class="form-control flex-1" name="q" value="{{.Data.Filter.Query}}" placeholder="Search merge requests" aria-label="Search merge requests">
+<input class="form-control" name="author" value="{{.Data.Filter.Author}}" placeholder="Author" aria-label="Author">
+<button class="btn">{{icon "search"}} Filter</button></form>
+{{if .Data.CanCreate}}<a class="btn btn-primary" href="/{{$r.Owner}}/{{$r.Name}}/merge_requests/new">{{icon "plus"}} New merge request</a>{{end}}</div>
+{{if not $r.MergeRequestsEnabled}}<div class="flash flash-warn mb-3">Merge requests are turned off for this repository. Existing ones are read-only.</div>{{end}}
+{{if .Data.Pending}}<div class="flash mb-3"><a href="/{{$r.Owner}}/{{$r.Name}}/merge_requests/pending">{{.Data.Pending}} anonymous merge request(s) waiting for review</a></div>{{end}}
+<div class="Box">
+<div class="Box-header d-flex gap-3">
+<a class="Link--primary {{if eq .Data.State "open"}}text-bold{{else}}color-fg-muted{{end}}" href="{{.Data.OpenURL}}"{{if eq .Data.State "open"}} aria-current="page"{{end}}>{{icon "git-pull-request"}} {{.Data.Res.Open}} Open</a>
+<a class="Link--primary {{if eq .Data.State "merged"}}text-bold{{else}}color-fg-muted{{end}}" href="{{.Data.MergedURL}}"{{if eq .Data.State "merged"}} aria-current="page"{{end}}>{{icon "git-merge"}} {{.Data.Res.Merged}} Merged</a>
+<a class="Link--primary {{if eq .Data.State "closed"}}text-bold{{else}}color-fg-muted{{end}}" href="{{.Data.ClosedURL}}"{{if eq .Data.State "closed"}} aria-current="page"{{end}}>{{icon "x"}} {{.Data.Res.Closed}} Closed</a></div>
+{{range .Data.Res.MRs}}<div class="Box-row d-flex flex-items-start gap-2">
+<span class="mt-1 {{if eq .State "open"}}color-fg-success{{else if eq .State "merged"}}color-fg-done{{else}}color-fg-danger{{end}}">{{if eq .State "merged"}}{{icon "git-merge"}}{{else}}{{icon "git-pull-request"}}{{end}}</span>
+<div class="flex-auto min-width-0"><a class="Link--primary text-bold" href="/{{$r.Owner}}/{{$r.Name}}/merge_requests/{{.IID}}">{{.Title}}</a>{{if .Anonymous}} <span class="Label Label--secondary">anonymous</span>{{end}}
+<div class="color-fg-muted f6">!{{.IID}} opened {{.CreatedAt.Format "2006-01-02"}} by {{.Author}} · <code>{{if .SourceBranch}}{{.SourceBranch}}{{else}}push{{end}}</code> → <code>{{.TargetBranch}}</code></div></div>
+{{if .Approvals}}<span class="color-fg-success f6" title="{{.Approvals}} approval(s)">{{icon "check-circle-fill"}} {{.Approvals}}</span>{{end}}
+{{if .Comments}}<span class="color-fg-muted f6">{{icon "comment"}} {{.Comments}}</span>{{end}}</div>
+{{else}}<div class="blankslate">{{icon "git-pull-request" 24}}<h3>No merge requests found</h3></div>{{end}}</div>
+<div class="paginate-container d-flex flex-justify-center mt-3">{{if gt .Data.Res.Page 1}}<a class="btn btn-sm mr-2" href="{{.Data.PrevURL}}">← Newer</a>{{end}}{{if .Data.Res.HasNext}}<a class="btn btn-sm" href="{{.Data.NextURL}}">Older →</a>{{end}}</div>{{end}}

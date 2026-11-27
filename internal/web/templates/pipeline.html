@@ -1,11 +1,11 @@
 {{define "content"}}{{$r := .Data.Repo}}{{$p := .Data.P}}{{template "repohead" $r}}{{template "repotabs" $r}}
-<h2>Pipeline #{{$p.ID}} <span class="badge st-{{$p.Status}}">{{$p.Status}}</span></h2>
-<p class="muted">{{$p.Source}} on <code>{{.Data.Short}}</code> · commit <a href="/{{$r.Owner}}/{{$r.Name}}/commit/{{$p.SHA}}"><code>{{.Data.ShortSHA}}</code></a>{{if $p.CreatorName}} · by {{$p.CreatorName}}{{end}} · {{$p.CreatedAt.Format "2006-01-02 15:04"}}{{if $p.Untrusted}} · <span class="badge">untrusted: no secret variables</span>{{end}}</p>
-{{if $p.Error}}<div class="flash error">{{$p.Error}}</div>{{end}}
-<div class="bar">{{if .Data.CanRetry}}<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/pipelines/{{$p.ID}}/retry" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Retry failed</button></form>{{end}}
-{{if .Data.CanCancel}}<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/pipelines/{{$p.ID}}/cancel" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="danger">Cancel pipeline</button></form>{{end}}</div>
-<div class="stages">{{range .Data.Stages}}<div class="stage"><h3>{{.Name}}</h3>
-{{range .Jobs}}<div class="card jobc"><a href="/{{$r.Owner}}/{{$r.Name}}/jobs/{{.ID}}"><span class="badge st-{{.Status}}">{{.Status}}</span> <strong>{{.Name}}</strong></a>{{if .AllowFailure}} <span class="muted">(may fail)</span>{{end}}
-{{if .Needs}}<div class="muted">needs: {{join .Needs ", "}}</div>{{end}}
-{{if and $.Data.CanWrite (eq .Status "manual")}}<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/jobs/{{.ID}}/play" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button>Play</button></form>{{end}}</div>
-{{end}}</div>{{else}}<p class="muted">No jobs.</p>{{end}}</div>{{end}}
+<div class="Subhead"><h2 class="Subhead-heading d-flex flex-items-center"><span class="mr-2">{{ciIcon $p.Status}}</span>Pipeline #{{$p.ID}} <span class="Label Label--secondary ml-2">{{$p.Status}}</span></h2><div class="Subhead-actions d-flex">
+{{if .Data.CanRetry}}<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/pipelines/{{$p.ID}}/retry" class="mr-2"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-sm">{{icon "sync"}} Retry failed</button></form>{{end}}
+{{if .Data.CanCancel}}<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/pipelines/{{$p.ID}}/cancel"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-danger btn-sm">{{icon "stop"}} Cancel pipeline</button></form>{{end}}</div></div>
+<p class="color-fg-muted">{{$p.Source}} on <span class="Label Label--accent">{{.Data.Short}}</span> · commit <a href="/{{$r.Owner}}/{{$r.Name}}/commit/{{$p.SHA}}"><code>{{.Data.ShortSHA}}</code></a>{{if $p.CreatorName}} · by {{$p.CreatorName}}{{end}} · {{$p.CreatedAt.Format "2006-01-02 15:04"}}{{if $p.Untrusted}} · <span class="Label Label--attention">untrusted: no secret variables</span>{{end}}</p>
+{{if $p.Error}}<div class="flash flash-error mb-3">{{$p.Error}}</div>{{end}}
+<div class="stages">{{range .Data.Stages}}<div class="stage Box Box--condensed"><div class="Box-header"><h3 class="Box-title">{{.Name}}</h3></div>
+{{range .Jobs}}<div class="Box-row"><div class="d-flex flex-items-center"><span class="mr-2">{{ciIcon .Status}}</span><a class="Link--primary text-bold flex-auto" href="/{{$r.Owner}}/{{$r.Name}}/jobs/{{.ID}}">{{.Name}}</a>
+{{if and $.Data.CanWrite (eq .Status "manual")}}<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/jobs/{{.ID}}/play"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-sm" aria-label="Play {{.Name}}">{{icon "play"}}</button></form>{{end}}</div>
+{{if .AllowFailure}}<span class="Label Label--secondary">may fail</span> {{end}}{{if .Needs}}<div class="color-fg-muted f6">needs: {{join .Needs ", "}}</div>{{end}}</div>
+{{end}}</div>{{else}}<div class="blankslate">No jobs.</div>{{end}}</div>{{end}}
