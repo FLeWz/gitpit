@@ -93,12 +93,12 @@ func TestImport(t *testing.T) {
 	}
 
 	// failure: bad source, secrets never in the stored error
-	r, err = s.StartImport(context.Background(), o, "bad", ImportOpts{URL: "file://" + src + "-missing", Username: "bobuser", Token: "s3cr3tT0ken"})
+	_, err = s.StartImport(context.Background(), o, "bad", ImportOpts{URL: "file://" + src + "-missing", Username: "bobuser", Token: "s3cr3tT0ken"})
 	if err == nil {
 		t.Fatal("token with file url must be rejected")
 	}
 	allowedSchemes["http"] = true
-	r, err = s.StartImport(context.Background(), o, "bad", ImportOpts{URL: "http://127.0.0.1:1/nope.git", Username: "bobuser", Token: "s3cr3tT0ken"})
+	_, err = s.StartImport(context.Background(), o, "bad", ImportOpts{URL: "http://127.0.0.1:1/nope.git", Username: "bobuser", Token: "s3cr3tT0ken"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -39,7 +39,8 @@ func TestLimiter(t *testing.T) {
 		t.Fatal("keys must be independent")
 	}
 	now = now.Add(2 * time.Second)
-	if !l.Allow("a") || !l.Allow("a") || l.Allow("a") {
+	a1, a2, a3 := l.Allow("a"), l.Allow("a"), l.Allow("a")
+	if !a1 || !a2 || a3 {
 		t.Fatal("refill wrong")
 	}
 }

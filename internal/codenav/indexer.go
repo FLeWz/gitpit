@@ -185,8 +185,6 @@ func (s *Store) gitFor(ctx context.Context, repoID int64) (git.Repo, error) {
 	return s.Repos.Git(&repo.Repo{Owner: owner, Name: name}), nil
 }
 
-type fileRow struct{ path, blob string }
-
 func (s *Store) index(ctx context.Context, repoID int64, sha string) error {
 	g, err := s.gitFor(ctx, repoID)
 	if err != nil {
