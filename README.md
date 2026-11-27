@@ -70,3 +70,7 @@ Layout: `cmd/gitpit` (server), `cmd/gitpit-runner` (remote runner), `internal/*`
 - [docs/RUNNER-PROTOCOL.md](docs/RUNNER-PROTOCOL.md), [docs/VM-IMAGES.md](docs/VM-IMAGES.md): runners and VM images
 - [docs/SETTINGS.md](docs/SETTINGS.md), [docs/CHANGELOG.md](docs/CHANGELOG.md), [docs/QUESTIONS.md](docs/QUESTIONS.md)
 - [AGENTS.md](AGENTS.md): rules for coding agents working on this repo
+
+## License
+
+[MIT](LICENSE). Vendored Primer CSS and Octicons (in `internal/web/static/`) are MIT-licensed by GitHub; their notices are kept next to the files.
