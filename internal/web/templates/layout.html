@@ -1,0 +1,13 @@
+{{define "layout"}}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Title}} · Gitpit</title>
+<link rel="stylesheet" href="/static/app.css"><script src="/static/htmx.min.js" defer></script></head>
+<body{{if .CSRF}} hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'{{end}}>
+<header class="top"><a class="brand" href="/">Gitpit</a><nav>
+{{if .User}}<a href="/admin/invites">Invites</a>{{if .User.IsAdmin}}<a href="/admin/users">Users</a>{{end}}
+<a href="/settings/password">Settings</a>
+<form method="post" action="/logout" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="link">Sign out ({{.User.Username}})</button></form>
+{{else}}<a href="/login">Sign in</a>{{end}}</nav></header>
+<main>{{if .Error}}<div class="flash error">{{.Error}}</div>{{end}}{{if .Flash}}<div class="flash ok">{{.Flash}}</div>{{end}}
+{{template "content" .}}</main></body></html>{{end}}
+{{define "settingsnav"}}<div class="tabs"><a href="/settings/password">Password</a><a href="/settings/tokens">Access tokens</a><a href="/settings/sessions">Sessions</a></div>{{end}}

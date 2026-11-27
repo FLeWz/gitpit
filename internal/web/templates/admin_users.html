@@ -1,0 +1,6 @@
+{{define "content"}}<h1>Users</h1>
+{{if .Data.Link}}<p>One-time password reset link (shown once):</p><pre class="secret">{{.Data.Link}}</pre>{{end}}
+<table><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+{{range .Data.Rows}}{{$u := .User}}<tr><td>{{$u.Username}}</td><td>{{$u.Email}}</td><td>{{$u.Role}}</td><td>{{if $u.Disabled}}disabled{{else}}active{{end}}</td><td class="actions">
+{{range .Actions}}<form method="post" action="/admin/users/{{$u.ID}}/{{.}}" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button{{if eq . "delete"}} class="danger"{{end}}>{{.}}</button></form> {{end}}
+</td></tr>{{end}}</table>{{end}}

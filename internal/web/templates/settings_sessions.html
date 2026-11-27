@@ -1,0 +1,4 @@
+{{define "content"}}{{template "settingsnav"}}<h1>Active sessions</h1>
+<table><tr><th>Device</th><th>IP</th><th>Last seen</th><th></th></tr>
+{{range .Data}}<tr><td>{{.UserAgent}}</td><td>{{.IP}}</td><td>{{.LastSeen.Format "2006-01-02 15:04"}}</td>
+<td>{{if .Current}}<span class="muted">current</span>{{else}}<form method="post" action="/settings/sessions/{{.ID}}/revoke" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Revoke</button></form>{{end}}</td></tr>{{end}}</table>{{end}}

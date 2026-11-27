@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"gitpit/internal/auth"
 	"gitpit/internal/config"
 	"gitpit/internal/db"
 	"gitpit/internal/web"
@@ -50,9 +51,19 @@ func run(cfg *config.Config) error {
 		return err
 	}
 
+	secret, err := auth.LoadSecret(ctx, pool, cfg.Secret)
+	if err != nil {
+		return fmt.Errorf("load secret: %w", err)
+	}
+	setup, err := auth.NewSetup(ctx, pool, cfg.BaseURL)
+	if err != nil {
+		return fmt.Errorf("bootstrap: %w", err)
+	}
+	web := web.NewServer(pool, web.Options{BaseURL: cfg.BaseURL, Setup: setup, Secret: secret})
+
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           web.NewHandler(pool),
+		Handler:           web.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errc := make(chan error, 1)

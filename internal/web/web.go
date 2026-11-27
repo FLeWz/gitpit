@@ -2,30 +2,148 @@
 package web
 
 import (
+	"bytes"
 	"context"
+	"embed"
+	"html/template"
+	"io/fs"
+	"log/slog"
+	"net"
 	"net/http"
+	"path"
+	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"gitpit/internal/auth"
+	"gitpit/internal/user"
 )
 
-// Pinger is satisfied by *pgxpool.Pool.
-type Pinger interface {
-	Ping(ctx context.Context) error
+//go:embed templates static
+var assets embed.FS
+
+type Options struct {
+	BaseURL string      // no trailing slash; https => Secure cookies
+	Setup   *auth.Setup // nil when users already exist
+	Secret  string      // reserved for later milestones (CI variable encryption)
 }
 
-// NewHandler builds the root mux.
-func NewHandler(db Pinger) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cancel()
-		if err := db.Ping(ctx); err != nil {
-			http.Error(w, "db unavailable", http.StatusServiceUnavailable)
+// Server is the root of the web app. Later milestones register routes on Mux
+// (call their `s.xRoutes()` from NewServer) and render pages with Render, using a
+// templates/<name>.html that defines "content" (parsed together with layout.html).
+type Server struct {
+	Pool  *pgxpool.Pool
+	Mux   *http.ServeMux
+	Opts  Options
+	pages map[string]*template.Template
+	limit *auth.Limiter // login / invite / reset / setup
+}
+
+// Page is the data every layout-based template receives.
+type Page struct {
+	Title, Error, Flash string
+	Data                any
+	User                *user.User // filled by Render
+	CSRF                string     // filled by Render
+}
+
+func NewServer(pool *pgxpool.Pool, o Options) *Server {
+	s := &Server{Pool: pool, Mux: http.NewServeMux(), Opts: o, pages: map[string]*template.Template{},
+		limit: auth.NewLimiter(1.0/3, 10)}
+	files, _ := fs.Glob(assets, "templates/*.html")
+	for _, f := range files {
+		if path.Base(f) == "layout.html" {
+			continue
+		}
+		s.pages[strings.TrimSuffix(path.Base(f), ".html")] = template.Must(template.ParseFS(assets, "templates/layout.html", f))
+	}
+	s.Mux.HandleFunc("GET /healthz", s.healthz)
+	s.Mux.Handle("GET /static/", http.FileServerFS(assets))
+	s.authRoutes()
+	return s
+}
+
+// Handler is the full stack: security headers -> session/CSRF -> mux.
+func (s *Server) Handler() http.Handler {
+	return securityHeaders(auth.Middleware(s.Pool, s.secure())(s.Mux))
+}
+
+func (s *Server) secure() bool { return strings.HasPrefix(s.Opts.BaseURL, "https://") }
+
+func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	if err := s.Pool.Ping(ctx); err != nil {
+		http.Error(w, "db unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Write([]byte("ok\n"))
+}
+
+// Render executes template `name` inside the shared layout.
+func (s *Server) Render(w http.ResponseWriter, r *http.Request, status int, name string, p Page) {
+	p.User = auth.UserFrom(r.Context())
+	if sess := auth.SessionFrom(r.Context()); sess != nil {
+		p.CSRF = sess.CSRF
+	}
+	var buf bytes.Buffer
+	if err := s.pages[name].ExecuteTemplate(&buf, "layout", p); err != nil {
+		slog.Error("render", "page", name, "err", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	buf.WriteTo(w)
+}
+
+// Fail logs err and shows a friendly 500 page.
+func (s *Server) Fail(w http.ResponseWriter, r *http.Request, err error) {
+	slog.Error("request failed", "method", r.Method, "path", r.URL.Path, "err", err)
+	s.Render(w, r, http.StatusInternalServerError, "error", Page{Title: "Error", Error: "Something went wrong."})
+}
+
+func (s *Server) NotFound(w http.ResponseWriter, r *http.Request) {
+	s.Render(w, r, http.StatusNotFound, "error", Page{Title: "Not found", Error: "Not found."})
+}
+
+func (s *Server) Forbidden(w http.ResponseWriter, r *http.Request) {
+	s.Render(w, r, http.StatusForbidden, "error", Page{Title: "Forbidden", Error: "You don't have access to this page."})
+}
+
+// RequireUser wraps a handler: anonymous -> redirect to /login.
+func (s *Server) RequireUser(h func(http.ResponseWriter, *http.Request, *user.User)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		u := auth.UserFrom(r.Context())
+		if u == nil {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Write([]byte("ok\n"))
+		h(w, r, u)
+	}
+}
+
+// RequireAdmin is RequireUser plus role admin (403 otherwise).
+func (s *Server) RequireAdmin(h func(http.ResponseWriter, *http.Request, *user.User)) http.HandlerFunc {
+	return s.RequireUser(func(w http.ResponseWriter, r *http.Request, u *user.User) {
+		if !u.IsAdmin() {
+			s.Forbidden(w, r)
+			return
+		}
+		h(w, r, u)
 	})
-	return securityHeaders(mux)
+}
+
+// ClientIP is the TCP peer. shortcut: X-Forwarded-For is not trusted, so behind a
+// reverse proxy all clients share one rate-limit bucket; add a trusted-proxy setting then.
+func ClientIP(r *http.Request) string {
+	h, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return h
 }
 
 func securityHeaders(next http.Handler) http.Handler {

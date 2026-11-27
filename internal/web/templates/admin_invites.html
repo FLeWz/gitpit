@@ -1,0 +1,11 @@
+{{define "content"}}<h1>Invites</h1>
+{{if .Data.Link}}<pre class="secret">{{.Data.Link}}</pre>{{end}}
+<form method="post" action="/admin/invites" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Email (optional, pre-fills the sign-up form)<input type="email" name="email"></label>
+<button>Create invite link</button> <span class="muted">Single use, valid {{.Data.TTL}} days.</span></form>
+{{if .User.IsAdmin}}<form method="post" action="/admin/invites/allow" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label class="check"><input type="checkbox" name="allow"{{if .Data.Allow}} checked{{end}}> Let any user create invites</label> <button>Save</button></form>{{end}}
+<table><tr><th>Email</th><th>By</th><th>Created</th><th>Expires</th><th>Status</th><th></th></tr>
+{{range .Data.Invites}}<tr><td>{{.Email}}</td><td>{{.CreatedBy}}</td><td>{{.CreatedAt.Format "2006-01-02"}}</td><td>{{.ExpiresAt.Format "2006-01-02"}}</td><td>{{.Status}}</td>
+<td>{{if eq .Status "active"}}<form method="post" action="/admin/invites/{{.ID}}/revoke" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Revoke</button></form>{{end}}</td></tr>
+{{else}}<tr><td colspan="6" class="muted">No invites.</td></tr>{{end}}</table>{{end}}

@@ -1,0 +1,11 @@
+{{define "content"}}{{template "settingsnav"}}<h1>Personal access tokens</h1>
+{{if .Data.New}}<p>Your new token (use as the password for git over HTTPS):</p><pre class="secret">{{.Data.New}}</pre>{{end}}
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Name<input name="name" required></label>
+<fieldset><legend>Scopes</legend>{{range .Data.Scopes}}<label class="check"><input type="checkbox" name="scope" value="{{.}}"> {{.}}</label>{{end}}</fieldset>
+<button>Generate token</button></form>
+<table><tr><th>Name</th><th>Scopes</th><th>Created</th><th>Last used</th><th></th></tr>
+{{range .Data.PATs}}<tr><td>{{.Name}}</td><td>{{range .Scopes}}<code>{{.}}</code> {{end}}</td><td>{{.CreatedAt.Format "2006-01-02"}}</td>
+<td>{{if .LastUsed}}{{.LastUsed.Format "2006-01-02"}}{{else}}never{{end}}</td>
+<td><form method="post" action="/settings/tokens/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Delete</button></form></td></tr>
+{{else}}<tr><td colspan="5" class="muted">No tokens yet.</td></tr>{{end}}</table>{{end}}
