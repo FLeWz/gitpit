@@ -2,10 +2,10 @@
 <div class="Box mb-4"><div class="Box-header"><h3 class="Box-title">Runtime</h3></div>
 <div class="Box-row d-flex"><span class="flex-auto">{{icon "clock"}} Uptime</span><strong>{{.Data.Uptime}}</strong></div>
 <div class="Box-row d-flex"><span class="flex-auto">Goroutines</span><strong>{{.Data.Goroutines}}</strong></div>
-<div class="Box-row d-flex"><span class="flex-auto">Heap in use</span><strong>{{.Data.Heap}} bytes</strong></div>
-<div class="Box-row d-flex"><span class="flex-auto">Memory from OS</span><strong>{{.Data.Sys}} bytes</strong></div>
-<div class="Box-row d-flex"><span class="flex-auto">RSS</span><strong>{{if .Data.RSS}}{{.Data.RSS}} bytes{{else}}n/a{{end}}</strong></div>
-<div class="Box-row d-flex"><span class="flex-auto">Database size</span><strong>{{.Data.DBSize}} bytes</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">Heap in use</span><strong>{{humanBytes .Data.Heap}}</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">Memory from OS</span><strong>{{humanBytes .Data.Sys}}</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">RSS</span><strong>{{if .Data.RSS}}{{humanBytes .Data.RSS}}{{else}}n/a{{end}}</strong></div>
+<div class="Box-row d-flex"><span class="flex-auto">Database size</span><strong>{{humanBytes .Data.DBSize}}</strong></div>
 <div class="Box-row d-flex"><span class="flex-auto">Pending jobs</span><strong>{{.Data.Pending}}</strong></div>
 <div class="Box-row d-flex"><span class="flex-auto">Runners online</span><strong>{{.Data.Online}}</strong></div>
 <div class="Box-row d-flex"><span class="flex-auto">Go</span><strong>{{.Data.GoVersion}}</strong></div>

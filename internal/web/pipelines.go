@@ -25,7 +25,7 @@ var streamEvery = time.Second // SSE poll interval (tests shorten it)
 
 // ciFuncs are template helpers; ciStatus feeds the badge in the shared repohead template.
 func (s *Server) ciFuncs() template.FuncMap {
-	return template.FuncMap{"join": strings.Join, "ciStatus": s.ciStatus, "icon": icon, "kindIcon": kindIcon, "ciIcon": ciIcon, "initial": initial, "ago": ago}
+	return template.FuncMap{"join": strings.Join, "ciStatus": s.ciStatus, "icon": icon, "kindIcon": kindIcon, "ciIcon": ciIcon, "initial": initial, "ago": ago, "humanBytes": humanBytes}
 }
 
 // ciStatus is the latest default-branch pipeline status of a *repo.Repo ("" if none/unknown).
