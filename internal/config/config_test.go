@@ -1,0 +1,42 @@
+package config
+
+import "testing"
+
+func env(m map[string]string) func(string) (string, bool) {
+	return func(k string) (string, bool) { v, ok := m[k]; return v, ok }
+}
+
+func TestLoad(t *testing.T) {
+	db := "postgres://x@db/x"
+	tests := []struct {
+		name    string
+		env     map[string]string
+		wantErr bool
+		check   func(*Config) bool
+	}{
+		{"missing db", map[string]string{}, true, nil},
+		{"defaults", map[string]string{"GITPIT_DATABASE_URL": db}, false, func(c *Config) bool {
+			return c.DataDir == "/data" && c.HTTPAddr == ":3000" && c.SSHAddr == ":2222" &&
+				c.DBMaxConns == 10 && c.SSHHost == "localhost" && c.BuiltinRunner == "docker"
+		}},
+		{"ssh off", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_SSH_ADDR": ""}, false, func(c *Config) bool { return c.SSHAddr == "" }},
+		{"ssh host from base url", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_BASE_URL": "https://git.example.com/"}, false, func(c *Config) bool {
+			return c.SSHHost == "git.example.com" && c.BaseURL == "https://git.example.com"
+		}},
+		{"bad conns", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_DB_MAX_CONNS": "x"}, true, nil},
+		{"bad level", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_LOG_LEVEL": "loud"}, true, nil},
+		{"bad base url", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_BASE_URL": "nohost"}, true, nil},
+		{"bad vm bool", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_VM_ENABLED": "maybe"}, true, nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c, err := Load(env(tc.env))
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err=%v wantErr=%v", err, tc.wantErr)
+			}
+			if err == nil && !tc.check(c) {
+				t.Fatalf("unexpected config: %+v", c)
+			}
+		})
+	}
+}

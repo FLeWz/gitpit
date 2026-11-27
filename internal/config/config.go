@@ -1,0 +1,94 @@
+// Package config parses GITPIT_* environment variables.
+package config
+
+import (
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/url"
+	"os"
+	"strconv"
+	"strings"
+)
+
+type Config struct {
+	DataDir       string
+	DatabaseURL   string
+	DBMaxConns    int
+	HTTPAddr      string
+	SSHAddr       string // empty = SSH off
+	BaseURL       string
+	SSHHost       string
+	SSHPortPublic string
+	Secret        string // empty = generated and stored in DB on first run
+	BuiltinRunner string
+	RunnerConcur  int
+	DockerHost    string
+	VMEnabled     bool
+	LogLevel      slog.Level
+}
+
+// Load reads config through lookup (os.LookupEnv in production).
+func Load(lookup func(string) (string, bool)) (*Config, error) {
+	// str: unset or empty -> def.
+	str := func(k, def string) string {
+		if v, _ := lookup(k); v != "" {
+			return v
+		}
+		return def
+	}
+	c := &Config{
+		DataDir:       str("GITPIT_DATA_DIR", "/data"),
+		DatabaseURL:   str("GITPIT_DATABASE_URL", ""),
+		HTTPAddr:      str("GITPIT_HTTP_ADDR", ":3000"),
+		BaseURL:       strings.TrimRight(str("GITPIT_BASE_URL", "http://localhost:3000"), "/"),
+		SSHPortPublic: str("GITPIT_SSH_PORT_PUBLIC", "2222"),
+		Secret:        str("GITPIT_SECRET", ""),
+		BuiltinRunner: str("GITPIT_BUILTIN_RUNNER", "docker"),
+		DockerHost:    str("GITPIT_DOCKER_HOST", "unix:///var/run/docker.sock"),
+	}
+	// Explicitly set-but-empty SSH addr means "off".
+	if v, ok := lookup("GITPIT_SSH_ADDR"); ok {
+		c.SSHAddr = v
+	} else {
+		c.SSHAddr = ":2222"
+	}
+	if c.DatabaseURL == "" {
+		return nil, errors.New("GITPIT_DATABASE_URL is required")
+	}
+	var err error
+	if c.DBMaxConns, err = intVar(lookup, "GITPIT_DB_MAX_CONNS", 10); err != nil {
+		return nil, err
+	}
+	if c.RunnerConcur, err = intVar(lookup, "GITPIT_RUNNER_CONCURRENCY", 2); err != nil {
+		return nil, err
+	}
+	if v, _ := lookup("GITPIT_VM_ENABLED"); v != "" {
+		if c.VMEnabled, err = strconv.ParseBool(v); err != nil {
+			return nil, fmt.Errorf("GITPIT_VM_ENABLED: %w", err)
+		}
+	}
+	if err = c.LogLevel.UnmarshalText([]byte(str("GITPIT_LOG_LEVEL", "info"))); err != nil {
+		return nil, fmt.Errorf("GITPIT_LOG_LEVEL: %w", err)
+	}
+	u, err := url.Parse(c.BaseURL)
+	if err != nil || u.Host == "" {
+		return nil, fmt.Errorf("GITPIT_BASE_URL %q is not a valid URL", c.BaseURL)
+	}
+	c.SSHHost = str("GITPIT_SSH_HOST", u.Hostname())
+	return c, nil
+}
+
+func FromEnv() (*Config, error) { return Load(os.LookupEnv) }
+
+func intVar(lookup func(string) (string, bool), k string, def int) (int, error) {
+	v, _ := lookup(k)
+	if v == "" {
+		return def, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 1 {
+		return 0, fmt.Errorf("%s must be a positive integer, got %q", k, v)
+	}
+	return n, nil
+}

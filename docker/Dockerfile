@@ -1,0 +1,22 @@
+FROM golang:alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+ENV CGO_ENABLED=0
+RUN go build -trimpath -ldflags='-s -w' -o /out/gitpit ./cmd/gitpit
+
+FROM alpine:3 AS runtime
+RUN apk add --no-cache git git-daemon ca-certificates tini \
+ && adduser -D -u 1000 gitpit \
+ && mkdir /data && chown gitpit /data
+COPY --from=build /out/gitpit /usr/local/bin/gitpit
+USER gitpit
+ENV GITPIT_DATA_DIR=/data
+VOLUME /data
+EXPOSE 3000 2222
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD ["gitpit", "-healthcheck"]
+ENTRYPOINT ["tini", "--", "gitpit"]
+# Docker socket access: run with group_add of the host docker group (see docker-compose.yml).
+
+# vm target (milestone 9) adds qemu; not built yet.

@@ -1,0 +1,42 @@
+services:
+  gitpit:
+    image: gitpit:latest
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    ports: ["3000:3000", "2222:2222"]
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      GITPIT_BASE_URL: ${GITPIT_BASE_URL:-http://localhost:3000}
+      GITPIT_DATABASE_URL: postgres://gitpit:${PG_PASSWORD:?set PG_PASSWORD}@db:5432/gitpit?sslmode=disable
+      GITPIT_BUILTIN_RUNNER: docker
+    volumes:
+      - gitpit-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock   # optional: enables docker runner
+    group_add: ["${DOCKER_GID:-999}"]                 # docker socket group
+    # for vm runner: use image gitpit:vm, add devices: ["/dev/kvm:/dev/kvm"], GITPIT_VM_ENABLED: "true"
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gitpit
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: gitpit
+    # low-resource tuning; fine for small teams
+    command: >
+      postgres -c shared_buffers=64MB -c max_connections=30
+               -c work_mem=4MB -c maintenance_work_mem=32MB
+               -c effective_cache_size=192MB
+    volumes:
+      - gitpit-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "gitpit"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  gitpit-data:
+  gitpit-pg:
