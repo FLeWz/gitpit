@@ -264,6 +264,7 @@ Style: clean, GitHub-like layout, light + dark (Primer `data-color-mode="auto"`,
 | `/<user>/<repo>/merge_requests[/<n>]` | MRs (see §8.1). Hidden when MRs are off. |
 | `/<user>/<repo>/pipelines[/<id>]` | Pipelines list, pipeline graph by stage, job list |
 | `/<user>/<repo>/jobs/<id>` | Live log (SSE), retry, cancel, artifacts download |
+| `/search?q=&type=&repo=&page=` | Global search (header box, `/` focuses): repos, code, symbols, issues, MRs, users; qualifiers `repo:o/n user: type: is:`; every repo-bound row filtered in SQL like `repo.Can(Read)`; anonymous rate-limited per IP, blocked unless `allow_anonymous_read`. `search` is a reserved username |
 | `/<user>/<repo>/search?q=` | Code search (Postgres full-text + trigram) + symbol search |
 | `/<user>/<repo>/settings` | General, collaborators, CI variables (masked/protected), runners, danger zone |
 | `/settings/*` | Profile, password, SSH keys, PATs, sessions |

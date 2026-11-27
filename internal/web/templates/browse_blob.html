@@ -7,5 +7,5 @@
 {{if .Data.Image}}<div class="Box-body text-center"><img class="preview" src="{{.Data.RawURL}}" alt=""></div>
 {{else if .Data.NoView}}<div class="blankslate">{{icon "file" 24}}<h3>Binary or large file not shown</h3><p><a class="btn" href="{{.Data.RawURL}}">View raw</a></p></div>
 {{else}}{{if eq .Data.NavStatus "queued" "indexing"}}<div class="Box-row color-fg-muted f6">Code navigation: indexing…</div>{{end}}
-<div class="codewrap" data-nav="{{.Data.NavURL}}" data-ref="{{.Data.Ref}}" data-path="{{.Data.NavPath}}"><aside id="codenav" class="Box" hidden></aside><table class="blob chroma"><tbody>{{range .Data.Lines}}<tr id="L{{.N}}"><td class="ln"><a href="#L{{.N}}" data-l="{{.N}}">{{.N}}</a></td><td class="lc">{{.HTML}}</td></tr>{{end}}</tbody></table></div>
+<div class="codewrap" data-nav="{{.Data.NavURL}}" data-ref="{{.Data.Ref}}" data-path="{{.Data.NavPath}}"><div class="codescroll"><table class="blob chroma"><tbody>{{range .Data.Lines}}<tr id="L{{.N}}"><td class="ln"><a href="#L{{.N}}" data-l="{{.N}}">{{.N}}</a></td><td class="lc">{{.HTML}}</td></tr>{{end}}</tbody></table></div><aside id="codenav" class="cn-panel" aria-label="Symbol navigation" hidden></aside></div>
 {{end}}</div>{{end}}

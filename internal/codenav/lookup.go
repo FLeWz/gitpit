@@ -12,6 +12,7 @@ type Def struct {
 	Path      string
 	Line, Col int
 	Kind      string
+	Snippet   string // the definition's source line
 }
 
 type LineHit struct {
@@ -36,8 +37,9 @@ const (
 func (s *Store) Definitions(ctx context.Context, repoID int64, commit, name, fromPath string, fromLine int) ([]Def, error) {
 	ctx, cancel := context.WithTimeout(ctx, qTimeout)
 	defer cancel()
-	rows, err := s.DB.Query(ctx, `SELECT cf.path, s.line, s.col, s.kind FROM blob_symbols s
+	rows, err := s.DB.Query(ctx, `SELECT cf.path, s.line, s.col, s.kind, COALESCE(left(split_part(f.content, E'\n', s.line), 300), '') FROM blob_symbols s
 		JOIN commit_files cf ON cf.repo_id=s.repo_id AND cf.blob_sha=s.blob_sha AND cf.commit_sha=$2
+		LEFT JOIN file_content_search f ON f.repo_id=s.repo_id AND f.blob_sha=s.blob_sha
 		WHERE s.repo_id=$1 AND s.name=$3 AND s.is_def LIMIT 1000`, repoID, commit, name)
 	if err != nil {
 		return nil, err
@@ -46,9 +48,10 @@ func (s *Store) Definitions(ctx context.Context, repoID int64, commit, name, fro
 	var out []Def
 	for rows.Next() {
 		var d Def
-		if err := rows.Scan(&d.Path, &d.Line, &d.Col, &d.Kind); err != nil {
+		if err := rows.Scan(&d.Path, &d.Line, &d.Col, &d.Kind, &d.Snippet); err != nil {
 			return nil, err
 		}
+		d.Snippet = strings.TrimSpace(d.Snippet)
 		out = append(out, d)
 	}
 	rank := func(d Def) int {

@@ -93,6 +93,31 @@ async function main() {
   await ensureRepo(admin, 'ui_admin', 'empty', 'public');
   await ensureRepo(bob, 'ui_bob', 'bobs-public', 'public', { readme: 'on', gitignore: 'on' });
   await ensureRepo(bob, 'ui_bob', 'bobs-private', 'private', { readme: 'on' });
+  // 4. long commit message + long file name (single-line ellipsis checks)
+  if (await ensureRepo(admin, 'ui_admin', 'longmsg', 'public')) {
+    const d = mkdtempSync(join(tmpdir(), 'ui-long-'));
+    git(d, 'init', '-q', '-b', 'main');
+    write(d, 'a-very-long-file-name-that-should-be-ellipsized-and-not-push-the-layout-around-at-all-ever-1234567890.txt', 'x\n');
+    write(d, 'short.txt', 'x\n');
+    git(d, 'add', '.');
+    git(d, 'commit', '-qm', 'This is a very long commit subject that goes on and on ' + 'and on and on and on '.repeat(12) + 'until the end', '-m', 'Body paragraph of the long commit.');
+    push('ui_admin', 'longmsg', 'ui_admin', d, 'main');
+  }
+  // 4. code navigation / symbol search repo: multi-file Go + Python, several defs and refs (35 refs of LoadConfig for pagination)
+  if (await ensureRepo(admin, 'ui_admin', 'symbols', 'public')) {
+    const d = mkdtempSync(join(tmpdir(), 'ui-sym-'));
+    git(d, 'init', '-q', '-b', 'main');
+    write(d, 'main.go', 'package main\n\nfunc main() {\n\tcfg := LoadConfig()\n\tServe(cfg)\n\tsrv := NewServer(cfg)\n\tsrv.Run()\n}\n');
+    write(d, 'config.go', 'package main\n\ntype Config struct{ Addr string }\n\n// LoadConfig reads the configuration.\nfunc LoadConfig() Config { return Config{Addr: ":8080"} }\n\nfunc Serve(c Config) { println(c.Addr) }\n');
+    write(d, 'server/server.go', 'package server\n\ntype Server struct{ Name string }\n\nfunc NewServer(name string) *Server { return &Server{Name: name} }\n\nfunc (s *Server) Run() { Serve(s.Name) }\n\nfunc Serve(name string) { println(name) }\n');
+    let bulk = 'package main\n\n';
+    for (let i = 1; i <= 35; i++) bulk += `func bulk${i}() { LoadConfig() }\n`;
+    write(d, 'bulk.go', bulk);
+    write(d, 'app/models.py', 'class User:\n    def __init__(self, name):\n        self.name = name\n\n\ndef load_user(name):\n    return User(name)\n');
+    write(d, 'app/views.py', 'from app.models import load_user\n\n\ndef show(name):\n    user = load_user(name)\n    return user.name\n\n\ndef other():\n    return load_user("x")\n');
+    git(d, 'add', '.'); git(d, 'commit', '-qm', 'Symbols fixture');
+    push('ui_admin', 'symbols', 'ui_admin', d, 'main');
+  }
   console.log('seed ok: ui_admin / ui_bob, password ' + PASS);
 }
 main().catch(e => { console.error(e); process.exit(1); });

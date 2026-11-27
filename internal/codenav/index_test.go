@@ -297,5 +297,52 @@ func TestLookupSpeed(t *testing.T) {
 	time1("defs-common", func() error { _, err := f.s.Definitions(ctx, f.rp.ID, commit, "common", "d1/f1.go", 3); return err })
 	time1("refs", func() error { _, _, err := f.s.References(ctx, f.rp.ID, commit, "sym1235", 1); return err })
 	time1("known", func() error { _, err := f.s.KnownSymbols(ctx, f.rp.ID, commit, "d1/f1.go"); return err })
+	time1("symbols", func() error {
+		_, err := f.s.SymbolSearchPage(ctx, f.rp.ID, commit, "sym12", "function", "go", 1)
+		return err
+	})
+	time1("symbols-all", func() error { _, err := f.s.SymbolSearchPage(ctx, f.rp.ID, commit, "sym", "", "", 1); return err })
+	time1("code-count", func() error { _, err := f.s.CodeCount(ctx, f.rp.ID, commit, "code 4242"); return err })
 	time1("search", func() error { _, _, _, err := f.s.Search(ctx, f.rp.ID, commit, "code 4242", 1); return err })
+}
+
+func TestSymbolSearchPage(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	sha := f.commit(map[string]string{
+		"a.go": "package a\n\nfunc Run() {}\nfunc RunAll() {}\nfunc Rerun() {}\ntype Runner struct{}\n",
+		"b.py": "def run():\n    pass\n",
+	})
+	f.index(sha)
+	p, err := f.s.SymbolSearchPage(ctx, f.rp.ID, sha, "run", "", "", 1)
+	if err != nil || p.Total != 5 || len(p.Hits) != 5 {
+		t.Fatalf("page=%+v err=%v", p, err)
+	}
+	if n := p.Hits[0].Name; n != "run" && n != "Run" { // exact (case-insensitive) first, then prefix, then shorter
+		t.Fatalf("exact match not first: %+v", p.Hits)
+	}
+	if p.Hits[2].Name != "RunAll" && p.Hits[2].Name != "Runner" || p.Hits[4].Name != "Rerun" && p.Hits[4].Name != "RunAll" && p.Hits[4].Name != "Runner" {
+		t.Fatalf("order: %+v", p.Hits)
+	}
+	if p.Langs["go"] != 4 || p.Langs["python"] != 1 || p.Kinds["function"] != 4 || p.Kinds["class"]+p.Kinds["type"] != 1 {
+		t.Fatalf("facets: %+v", p)
+	}
+	if p, _ = f.s.SymbolSearchPage(ctx, f.rp.ID, sha, "run", "function", "python", 1); p.Total != 1 || p.Hits[0].Path != "b.py" || p.Kinds["function"] != 1 || p.Langs["go"] != 3 {
+		t.Fatalf("filtered: %+v", p)
+	}
+	if p, _ = f.s.SymbolSearchPage(ctx, f.rp.ID, sha, "run", "", "klingon", 1); p.Total != 5 { // unknown language = no filter
+		t.Fatalf("unknown lang: %+v", p)
+	}
+	if p, _ = f.s.SymbolSearchPage(ctx, f.rp.ID, sha, "ru", "", "", 1); len(p.Hits) != 0 {
+		t.Fatal("2-char query must return nothing")
+	}
+	if n, err := f.s.ReferenceCount(ctx, f.rp.ID, sha, "run"); err != nil || n != 0 {
+		t.Fatalf("refs=%d err=%v", n, err)
+	}
+	if n, err := f.s.CodeCount(ctx, f.rp.ID, sha, "run"); err != nil || n != 2 {
+		t.Fatalf("code count=%d err=%v", n, err)
+	}
+	if d, _ := f.s.Definitions(ctx, f.rp.ID, sha, "Run", "a.go", 1); len(d) != 1 || d[0].Snippet != "func Run() {}" {
+		t.Fatalf("snippet: %+v", d)
+	}
 }

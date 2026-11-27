@@ -77,7 +77,7 @@ func renderBlob(lines []string, lang string, symbols map[string]bool) []template
 			}
 			ev := template.HTMLEscapeString(v)
 			if symbols[v] && t.Type.InCategory(chroma.Name) {
-				ev = `<a class="sym" data-sym="` + ev + `">` + ev + `</a>`
+				ev = symLink(v)
 			}
 			if c := tokenClass(t.Type); c != "" {
 				ev = `<span class="` + c + `">` + ev + `</span>`

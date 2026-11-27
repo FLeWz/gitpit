@@ -68,7 +68,7 @@ func TestCodenavAndSearch(t *testing.T) {
 	}
 	q := url.Values{"ref": {"main"}, "name": {"Helper"}, "path": {"util/u.go"}, "line": {"3"}}.Encode()
 	panel := get(a, "/alice/proj/codenav?"+q, 200)
-	for _, want := range []string{"Definitions", "/alice/proj/blob/main/main.go#L3", "References", "/alice/proj/blob/main/util/u.go#L3", "<mark>Helper</mark>()"} {
+	for _, want := range []string{"Definitions", "/alice/proj/blob/main/main.go?sym=Helper#L3", "References", "/alice/proj/blob/main/util/u.go?sym=Helper#L3", "<mark>Helper</mark>"} {
 		if !strings.Contains(panel, want) {
 			t.Errorf("panel misses %q:\n%s", want, panel)
 		}
@@ -90,6 +90,22 @@ func TestCodenavAndSearch(t *testing.T) {
 	}
 	if strings.Contains(sp, "<b>x</b>") {
 		t.Error("snippet not escaped")
+	}
+	// symbols tab: sym: prefix, exact match first, kind/language filters, facets
+	ss := get(a, "/alice/proj/search?q=sym:helper", 200)
+	for _, want := range []string{"<mark>Helper</mark>", "main.go:3", "Go", "Kind", "Language", `aria-current="page">`} {
+		if !strings.Contains(ss, want) {
+			t.Errorf("symbols tab misses %q:\n%s", want, ss)
+		}
+	}
+	if p := get(a, "/alice/proj/search?q=helper&type=symbols&lang=python", 200); !strings.Contains(p, "No symbols found") {
+		t.Errorf("lang filter should empty the list:\n%s", p)
+	}
+	if p := get(a, "/alice/proj/search?q=helper&type=symbols&kind=function&lang=go", 200); !strings.Contains(p, "main.go:3") {
+		t.Errorf("kind+lang filter:\n%s", p)
+	}
+	if p := get(a, "/alice/proj/search?q=zzzzqq", 200); !strings.Contains(p, "No code matches") {
+		t.Errorf("empty state:\n%s", p)
 	}
 	if p := get(a, "/alice/proj/search?q=ab", 200); !strings.Contains(p, "at least 3") {
 		t.Error("short query hint")

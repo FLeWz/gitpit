@@ -1,6 +1,6 @@
 {{define "content"}}<div class="Subhead"><h2 class="Subhead-heading">Users</h2></div>
 {{if .Data.Link}}<div class="flash flash-success mb-3">One-time password reset link (shown once):<pre class="secret">{{.Data.Link}}</pre></div>{{end}}
-<div class="Box">{{range .Data.Rows}}{{$u := .User}}<div class="Box-row d-flex flex-items-center">{{icon "person"}}
+<div class="Box">{{range .Data.Rows}}{{$u := .User}}<div class="Box-row d-flex flex-items-center flex-wrap">{{icon "person"}}
 <div class="flex-auto ml-2"><strong>{{$u.Username}}</strong> <span class="color-fg-muted">{{$u.Email}}</span></div>
 <span class="Label Label--secondary mr-2">{{$u.Role}}</span><span class="Label {{if $u.Disabled}}Label--danger{{else}}Label--success{{end}} mr-3">{{if $u.Disabled}}disabled{{else}}active{{end}}</span>
 {{range .Actions}}<form method="post" action="/admin/users/{{$u.ID}}/{{.}}" class="ml-1"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-sm{{if eq . "delete"}} btn-danger{{end}}">{{.}}</button></form>{{end}}</div>{{end}}</div>{{end}}

@@ -103,6 +103,7 @@ func NewServer(pool *pgxpool.Pool, o Options) *Server {
 	s.issueRoutes()
 	s.mrRoutes()
 	s.codenavRoutes()
+	s.Mux.HandleFunc("GET /search", s.globalSearch)
 	s.adminSettingsRoutes()
 	s.pipelineRoutes()
 	return s

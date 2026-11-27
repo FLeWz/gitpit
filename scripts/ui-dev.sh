@@ -34,6 +34,7 @@ server_env() {
   export GITPIT_DATABASE_URL="postgres://gitpit:test@127.0.0.1:54329/$DB?sslmode=disable"
   export GITPIT_HTTP_ADDR=127.0.0.1:$PORT GITPIT_SSH_ADDR= GITPIT_BUILTIN_RUNNER=off
   export GITPIT_DATA_DIR=$DATA GITPIT_BASE_URL=$UI_BASE GITPIT_SECRET=ui-dev-secret-not-for-production-0123456789
+  export GITPIT_BIN=$ROOT/$BIN   # hooks (eager code indexing) call this binary; not on PATH in dev
   mkdir -p "$GITPIT_DATA_DIR"
 }
 npm_ready() { [ -d node_modules ] || npm install --silent; }

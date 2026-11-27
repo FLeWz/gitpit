@@ -15,10 +15,10 @@ git push -u origin {{.Data.Repo.DefaultBranch}}</pre>
 <p class="color-fg-muted f6 mb-0">Over HTTPS, sign in with your username and password, or use a personal access token (<a href="/settings/tokens">create one</a>) as the password.</p></div></details>{{end}}</div></div>
 {{if .Data.Home}}{{with .Data.Repo.Description}}<p class="color-fg-muted">{{.}}</p>{{end}}{{end}}
 <div class="Box mb-3">
-{{with .Data.Latest}}<div class="Box-header d-flex flex-items-center gap-2">{{icon "git-commit"}}<span class="text-bold color-fg-muted">{{.Author}}</span><a class="Link--primary flex-auto text-truncate" href="{{$.Data.Base}}/commit/{{.SHA}}">{{.Subject}}</a><a class="Link--secondary text-mono f6" href="{{$.Data.Base}}/commit/{{.SHA}}">{{printf "%.7s" .SHA}}</a><span class="color-fg-muted f6">{{.Date.Format "2006-01-02"}}</span></div>{{end}}
-{{range .Data.Rows}}<div class="Box-row d-flex flex-items-center gap-2 py-2"><span class="color-fg-muted">{{if .Dir}}<span class="color-fg-accent">{{icon "file-directory-fill"}}</span>{{else}}{{icon "file"}}{{end}}</span>
-<span class="col-4 text-truncate">{{if .URL}}<a class="Link--primary" href="{{.URL}}">{{.Name}}</a>{{else}}{{.Name}} <span class="Label Label--secondary">submodule</span>{{end}}</span>
-<span class="flex-auto text-truncate color-fg-muted">{{with .Commit}}<a class="Link--secondary" href="{{$.Data.Base}}/commit/{{.SHA}}">{{.Subject}}</a>{{end}}</span>
-<span class="color-fg-muted f6 no-wrap">{{with .Commit}}{{.Date.Format "2006-01-02"}}{{end}}</span></div>{{else}}<div class="Box-row color-fg-muted">Empty directory.</div>{{end}}</div>
+{{with .Data.Latest}}<div class="Box-header d-flex flex-items-center gap-2">{{icon "git-commit"}}<span class="text-bold color-fg-muted no-wrap">{{.Author}}</span><span class="msg flex-auto text-truncate"><a class="Link--primary" href="{{$.Data.Base}}/commit/{{.SHA}}" title="{{.Subject}}">{{.Subject}}</a></span><a class="Link--secondary text-mono f6" href="{{$.Data.Base}}/commit/{{.SHA}}">{{printf "%.7s" .SHA}}</a><span class="color-fg-muted f6 no-wrap">{{.Date.Format "2006-01-02"}}</span></div>{{end}}
+{{range .Data.Rows}}<div class="Box-row d-flex flex-items-center gap-2 py-2"><span class="color-fg-muted flex-shrink-0">{{if .Dir}}<span class="color-fg-accent">{{icon "file-directory-fill"}}</span>{{else}}{{icon "file"}}{{end}}</span>
+<span class="fname text-truncate"{{if .URL}} title="{{.Name}}"{{end}}>{{if .URL}}<a class="Link--primary" href="{{.URL}}">{{.Name}}</a>{{else}}{{.Name}} <span class="Label Label--secondary">submodule</span>{{end}}</span>
+<span class="msg flex-auto text-truncate color-fg-muted">{{with .Commit}}<a class="Link--secondary" href="{{$.Data.Base}}/commit/{{.SHA}}" title="{{.Subject}}">{{.Subject}}</a>{{end}}</span>
+<span class="fage color-fg-muted f6 no-wrap text-right">{{with .Commit}}{{.Date.Format "2006-01-02"}}{{end}}</span></div>{{else}}<div class="Box-row color-fg-muted">Empty directory.</div>{{end}}</div>
 {{end}}
 {{with .Data.Readme}}<div class="Box"><div class="Box-header">{{icon "file"}} <span class="text-bold">{{$.Data.ReadmeName}}</span></div><div class="Box-body">{{.}}</div></div>{{end}}{{end}}

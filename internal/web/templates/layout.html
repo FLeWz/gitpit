@@ -6,7 +6,8 @@
 <body{{if .CSRF}} hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'{{end}}>
 <header class="Header">
 <div class="Header-item"><a class="Header-link f4 d-flex flex-items-center" href="/" aria-label="Gitpit home"><span class="logo mr-2" aria-hidden="true"></span>Gitpit</a></div>
-<div class="Header-item Header-item--full">{{if .User}}<a class="Header-link" href="/{{.User.Username}}">{{icon "repo"}} Repositories</a>{{end}}</div>
+<div class="Header-item Header-item--full"><form class="header-search" action="/search" method="get" role="search"><span class="hs-icon">{{icon "search"}}</span><span class="hs-chip" hidden>This repository <button type="button" class="hs-clear" aria-label="Search all repositories">{{icon "x" 12}}</button></span><input type="hidden" name="repo" disabled><input class="hs-input" type="search" name="q" placeholder="Search or jump to..." aria-label="Search or jump to" autocomplete="off" maxlength="200"><kbd class="hs-kbd" aria-hidden="true">/</kbd></form></div>
+{{if .User}}<div class="Header-item"><a class="Header-link" href="/{{.User.Username}}">{{icon "repo"}} Repositories</a></div>{{end}}
 {{if .User}}<div class="Header-item"><details class="dropdown details-reset details-overlay"><summary class="Header-link" aria-label="Create new…" aria-haspopup="menu">{{icon "plus"}}<span class="dropdown-caret"></span></summary>
 <div class="dropdown-menu dropdown-menu-sw"><a class="dropdown-item" href="/new">{{icon "repo"}} New repository</a><a class="dropdown-item" href="/new#import">{{icon "download"}} Import repository</a><a class="dropdown-item" href="/admin/invites">{{icon "person"}} New invite</a></div></details></div>
 <div class="Header-item mr-0"><details class="dropdown details-reset details-overlay"><summary class="Header-link" aria-label="Account menu" aria-haspopup="menu"><span class="avatar-initial">{{initial .User.Username}}</span><span class="dropdown-caret"></span></summary>
@@ -25,7 +26,7 @@
 {{define "reposettingsend"}}</div></div>{{end}}
 {{define "repohead"}}<div class="d-flex flex-items-center flex-wrap mb-3"><h1 class="f3 text-normal d-flex flex-items-center mr-2 mb-0">{{icon "repo" 20}}<a class="Link--secondary ml-2" href="/{{.Owner}}">{{.Owner}}</a><span class="mx-1 color-fg-muted">/</span><a class="text-bold" href="/{{.Owner}}/{{.Name}}">{{.Name}}</a></h1>
 <span class="Label Label--secondary mr-2">{{.Visibility}}</span>{{if .Archived}}<span class="Label Label--attention mr-2">archived</span>{{end}}{{with ciStatus .}}<a class="Label {{if eq . "success"}}Label--success{{else if eq . "failed"}}Label--danger{{else if or (eq . "running") (eq . "pending")}}Label--attention{{else}}Label--secondary{{end}}" href="/{{$.Owner}}/{{$.Name}}/pipelines">{{icon "play" 12}} pipeline: {{.}}</a>{{end}}
-<form action="/{{.Owner}}/{{.Name}}/search" class="rsearch ml-auto"><input class="form-control input-sm" name="q" placeholder="Search code" aria-label="Search code"></form></div>{{end}}
+<span data-search-scope="{{.Owner}}/{{.Name}}" hidden></span><form action="/{{.Owner}}/{{.Name}}/search" class="rsearch ml-auto"><input class="form-control input-sm" name="q" placeholder="Search code" aria-label="Search code"></form></div>{{end}}
 {{define "repotabs"}}{{$b := printf "/%s/%s" .Owner .Name}}{{$t := .ActiveTab}}<nav class="UnderlineNav mb-3" aria-label="Repository"><div class="UnderlineNav-body">
 <a class="UnderlineNav-item{{if eq $t "code"}} selected{{end}}" href="{{$b}}"{{if eq $t "code"}} aria-current="page"{{end}}>{{icon "code"}} Code</a>
 {{if .IssuesEnabled}}<a class="UnderlineNav-item{{if eq $t "issues"}} selected{{end}}" href="{{$b}}/issues"{{if eq $t "issues"}} aria-current="page"{{end}}>{{icon "issue-opened"}} Issues <span class="Counter">{{.OpenIssues}}</span></a>{{end}}

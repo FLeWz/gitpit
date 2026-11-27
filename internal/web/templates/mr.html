@@ -12,7 +12,7 @@ git fetch origin refs/merge-requests/{{$m.IID}}/head &amp;&amp; git checkout FET
 <a class="UnderlineNav-item{{if eq .Data.Tab "commits"}} selected{{end}}" href="{{$base}}?tab=commits"{{if eq .Data.Tab "commits"}} aria-current="page"{{end}}>{{icon "git-commit"}} Commits</a>
 <a class="UnderlineNav-item{{if eq .Data.Tab "files"}} selected{{end}}" href="{{$base}}?tab=files"{{if eq .Data.Tab "files"}} aria-current="page"{{end}}>{{icon "file-code"}} Files changed</a></div></nav>
 {{if eq .Data.Tab "commits"}}
-<div class="Box">{{range .Data.Commits}}<div class="Box-row d-flex flex-items-center flex-justify-between"><div><a class="Link--primary text-bold" href="/{{$r.Owner}}/{{$r.Name}}/commit/{{.SHA}}">{{.Subject}}</a><div class="color-fg-muted f6">{{.Author}} committed {{.Date.Format "2006-01-02 15:04"}}</div></div><code>{{printf "%.8s" .SHA}}</code></div>
+<div class="Box">{{range .Data.Commits}}<div class="Box-row d-flex flex-items-center flex-justify-between"><div class="min-width-0"><a class="Link--primary text-bold d-block text-truncate" title="{{.Subject}}" href="/{{$r.Owner}}/{{$r.Name}}/commit/{{.SHA}}">{{.Subject}}</a><div class="color-fg-muted f6">{{.Author}} committed {{.Date.Format "2006-01-02 15:04"}}</div></div><code>{{printf "%.8s" .SHA}}</code></div>
 {{else}}<div class="blankslate">No commits.</div>{{end}}</div>
 {{if .Data.CommitsCapped}}<p class="color-fg-muted">Only the newest 250 commits are shown.</p>{{end}}
 {{else if eq .Data.Tab "files"}}
