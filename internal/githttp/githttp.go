@@ -3,6 +3,7 @@
 package githttp
 
 import (
+	"bufio"
 	"errors"
 	"fmt"
 	"io"
@@ -165,6 +166,18 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		defer f.Close() // already unlinked
 		r.Body = f
 	}
+	if anonLimit > 0 && parts[2] == "git-receive-pack" && r.Body != nil {
+		// git only sends credentials after a 401, so a logged-in pusher arrives anonymously: ask again unless it is a refs/for push.
+		br := bufio.NewReader(r.Body)
+		if anonNeedsAuth(br) {
+			h.challenge(w)
+			return
+		}
+		r.Body = struct {
+			io.Reader
+			io.Closer
+		}{br, r.Body}
+	}
 	(&cgi.Handler{
 		Path:       h.git,
 		Args:       []string{"http-backend"},
@@ -227,4 +240,22 @@ func clientIP(r *http.Request) string {
 		return h
 	}
 	return r.RemoteAddr
+}
+
+// anonNeedsAuth peeks at the receive-pack command pkt-lines: true if any ref is not refs/for/*.
+// shortcut: looks at the first 4 KB only; later commands are still stopped by the pre-receive hook.
+func anonNeedsAuth(br *bufio.Reader) bool {
+	buf, _ := br.Peek(4096)
+	for len(buf) >= 4 {
+		n, err := strconv.ParseUint(string(buf[:4]), 16, 32)
+		if err != nil || n < 4 || int(n) > len(buf) {
+			return false
+		}
+		f := strings.Fields(strings.SplitN(string(buf[4:n]), "\x00", 2)[0])
+		if len(f) == 3 && !strings.HasPrefix(f[2], "refs/for/") {
+			return true
+		}
+		buf = buf[n:]
+	}
+	return false
 }

@@ -186,10 +186,11 @@ func TestAnonymousMergeRequestsEndToEnd(t *testing.T) {
 	bad("unknown branch", "refs/for/nope", "unknown target branch", "email=bob@example.com")
 	for _, c := range []struct{ what, ref string }{
 		{"branch", "refs/heads/evil"}, {"main", "refs/heads/main"}, {"tag", "refs/tags/v1"}, {"mr ref", "refs/merge-requests/1/head"},
+		// the http layer answers 401 for non-refs/for refs (git then asks for credentials); the hook is the second line of defence
 	} {
-		bad(c.what, c.ref, "may only go to refs/for", "email=bob@example.com")
+		bad(c.what, c.ref, "could not read Username", "email=bob@example.com")
 	}
-	for _, c := range []struct{ spec, want string }{{":refs/heads/main", "may only go to refs/for"}, {":refs/for/main", "cannot delete"}} {
+	for _, c := range []struct{ spec, want string }{{":refs/heads/main", "could not read Username"}, {":refs/for/main", "cannot delete"}} {
 		if out, err := runGit(t, work, "push", anon, c.spec); err == nil || !strings.Contains(out, c.want) {
 			t.Fatalf("delete %s: err=%v\n%s", c.spec, err, out)
 		}

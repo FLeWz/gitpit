@@ -1,8 +1,10 @@
 package githttp
 
 import (
+	"bufio"
 	"context"
 	"crypto/rand"
+	"fmt"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -164,6 +166,20 @@ func TestHTTPRejections(t *testing.T) {
 		}
 		if c.want == 401 && !strings.HasPrefix(rec.Header().Get("WWW-Authenticate"), "Basic") {
 			t.Errorf("%s: no challenge", c.path)
+		}
+	}
+}
+
+func TestAnonNeedsAuth(t *testing.T) {
+	pkt := func(s string) string { return fmt.Sprintf("%04x%s", len(s)+4, s) }
+	z := strings.Repeat("0", 40)
+	for _, c := range []struct {
+		ref  string
+		want bool
+	}{{"refs/for/main", false}, {"refs/heads/main", true}} {
+		body := pkt(z+" "+z+" "+c.ref+"\x00report-status\n") + "0000PACK"
+		if got := anonNeedsAuth(bufio.NewReader(strings.NewReader(body))); got != c.want {
+			t.Errorf("%s: got %v", c.ref, got)
 		}
 	}
 }
