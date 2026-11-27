@@ -1,0 +1,4 @@
+{{define "content"}}{{template "browsenav" .Data}}
+<div class="bar">{{template "crumbs" .Data.Crumbs}}</div>
+<div class="bar muted"><a href="{{.Data.BlobURL}}">Normal view</a> · <a href="{{.Data.RawURL}}">Raw</a></div>
+<div class="codewrap"><table class="blame"><tbody>{{range .Data.Rows}}<tr{{if .First}} class="first"{{end}}><td class="muted">{{if .First}}<a href="{{$.Data.Base}}/commit/{{.SHA}}" title="{{.Sum}}">{{printf "%.7s" .SHA}}</a> {{.Author}} {{.Time}}{{end}}</td><td class="muted">{{.Line}}</td><td class="t">{{.Text}}</td></tr>{{end}}</tbody></table></div>{{end}}

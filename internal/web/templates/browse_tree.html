@@ -1,0 +1,15 @@
+{{define "content"}}{{template "browsenav" .Data}}
+{{if .Data.Repo.Description}}{{if .Data.Home}}<p class="muted">{{.Data.Repo.Description}}</p>{{end}}{{end}}
+{{if .Data.Empty}}<div class="card"><strong>This repository is empty.</strong>
+<pre class="secret">git init -b {{.Data.Repo.DefaultBranch}}
+git add . &amp;&amp; git commit -m "first commit"
+git remote add origin {{.Data.HTTPURL}}
+git push -u origin {{.Data.Repo.DefaultBranch}}</pre></div>
+{{else}}
+<div class="bar">{{template "refselect" .Data.RefSelect}}{{template "crumbs" .Data.Crumbs}}<a href="{{.Data.CommitsURL}}">History</a></div>
+{{with .Data.Latest}}<div class="card"><a href="{{$.Data.Base}}/commit/{{.SHA}}">{{.Subject}}</a> <span class="muted">· {{.Author}} · {{.Date.Format "2006-01-02"}} · <code>{{printf "%.7s" .SHA}}</code></span></div>{{end}}
+<table class="files">{{range .Data.Rows}}<tr><td>{{if .URL}}<a href="{{.URL}}">{{if .Dir}}📁 {{end}}{{.Name}}</a>{{else}}{{.Name}} <span class="badge">submodule</span>{{end}}</td><td class="msg">{{with .Commit}}<a class="muted" href="{{$.Data.Base}}/commit/{{.SHA}}">{{.Subject}}</a>{{end}}</td><td class="muted">{{with .Commit}}{{.Date.Format "2006-01-02"}}{{end}}</td></tr>{{end}}</table>
+{{end}}
+{{if .Data.Home}}<div class="card"><strong>Clone</strong><pre class="secret">{{.Data.HTTPURL}}</pre><pre class="secret">{{.Data.SSHURL}}</pre>
+<span class="muted">Over HTTPS, use your username and a personal access token (<a href="/settings/tokens">create one</a>) as the password.</span></div>{{end}}
+{{with .Data.Readme}}<div class="readme"><div class="muted">{{$.Data.ReadmeName}}</div>{{.}}</div>{{end}}{{end}}

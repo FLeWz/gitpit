@@ -1,0 +1,4 @@
+{{define "content"}}{{template "browsenav" .Data}}
+<div class="bar">{{template "refselect" .Data.RefSelect}}<strong>Commits on {{.Data.Ref}}</strong></div>
+<table>{{range .Data.Commits}}<tr><td><a href="{{$.Data.Base}}/commit/{{.SHA}}">{{.Subject}}</a><br><span class="muted">{{.Author}} · {{.Date.Format "2006-01-02 15:04"}}</span></td><td><code>{{printf "%.7s" .SHA}}</code></td></tr>{{end}}</table>
+<div class="pager">{{if gt .Data.Page 1}}<a href="?page={{.Data.Prev}}">← Newer</a>{{end}}{{if .Data.More}}<a href="?page={{.Data.Next}}">Older →</a>{{end}}</div>{{end}}

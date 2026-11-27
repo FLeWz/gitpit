@@ -1,0 +1,4 @@
+{{define "content"}}{{template "browsenav" .Data}}
+<div class="card"><h2>{{.Data.Commit.Subject}}</h2>{{if .Data.Body}}<pre>{{.Data.Body}}</pre>{{end}}
+<span class="muted">{{.Data.Commit.Author}} · {{.Data.Commit.Date.Format "2006-01-02 15:04"}} · <code>{{.Data.Commit.SHA}}</code>{{range .Data.Commit.Parents}} · parent <a href="{{$.Data.Base}}/commit/{{.}}">{{printf "%.7s" .}}</a>{{end}}</span></div>
+{{template "diffs" .Data}}{{end}}
