@@ -1,0 +1,13 @@
+{{define "content"}}{{template "repohead" .Data.Repo}}{{template "repotabs" .Data.Repo}}
+{{$r := .Data.Repo}}<h2>Protected branches</h2>
+<p class="muted">Pattern is a branch name or a glob (<code>release/*</code>). Merge request merges by the server are not blocked by "require merge request".</p>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/branches" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Pattern<input name="pattern" required></label>
+<label><input type="checkbox" name="block_force_push" checked> Block force-push and deletion</label>
+<label><input type="checkbox" name="require_mr"> Require merge request (no direct pushes)</label>
+<label><input type="checkbox" name="require_pipeline"> Require successful pipeline to merge</label>
+<button>Add / update</button></form>
+<table><tr><th>Pattern</th><th>No force-push</th><th>MR only</th><th>Pipeline</th><th></th></tr>
+{{range .Data.Rules}}<tr><td><code>{{.Pattern}}</code></td><td>{{if .BlockForcePush}}yes{{end}}</td><td>{{if .RequireMR}}yes{{end}}</td><td>{{if .RequirePipeline}}yes{{end}}</td>
+<td><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/branches/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Delete</button></form></td></tr>
+{{else}}<tr><td colspan="5" class="muted">No protected branches.</td></tr>{{end}}</table>{{end}}
