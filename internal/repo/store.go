@@ -25,6 +25,8 @@ import (
 type Store struct {
 	DB   *pgxpool.Pool
 	Root string // GITPIT_DATA_DIR
+
+	ImportAllowPrivate bool // GITPIT_IMPORT_ALLOW_PRIVATE: imports may reach internal hosts/ports
 }
 
 var ErrExists = user.InvalidError("a repository with that name already exists")

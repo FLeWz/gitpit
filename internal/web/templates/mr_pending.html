@@ -1,8 +1,8 @@
 {{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
 <h2>Merge requests waiting for review</h2>
-<p class="muted">Anonymous merge requests are hidden from everyone but users with write access until approved. Read the changes before approving.</p>
+<p class="muted">Anonymous merge requests are hidden from everyone but users with write access until approved. Read the changes before approving. To inspect one locally: <code>git fetch origin refs/merge-requests/&lt;number&gt;/head &amp;&amp; git checkout FETCH_HEAD</code> (these refs are readable by anyone who can read the repository).</p>
 <ul class="repos">{{range .Data.MRs}}<li><a href="/{{$r.Owner}}/{{$r.Name}}/merge_requests/{{.IID}}"><strong>{{.Title}}</strong></a>
-<div class="muted">!{{.IID}} {{.CreatedAt.Format "2006-01-02 15:04"}} by {{.Author}} <span class="badge">anonymous</span>{{if and $.Data.IsAdmin .AnonEmail}} · {{.AnonEmail}}{{end}} → {{.TargetBranch}}</div>
+<div class="muted">!{{.IID}} {{.CreatedAt.Format "2006-01-02 15:04"}} by {{.Author}} <span class="badge">anonymous</span>{{if and $.Data.IsAdmin .AnonEmail}} · {{.AnonEmail}}{{end}} → {{.TargetBranch}} · <code>refs/merge-requests/{{.IID}}/head</code></div>
 <form method="post" action="/{{$r.Owner}}/{{$r.Name}}/merge_requests/{{.IID}}/moderate" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="op" value="approve"><button>Approve</button></form>
 <form method="post" action="/{{$r.Owner}}/{{$r.Name}}/merge_requests/{{.IID}}/moderate" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="op" value="reject"><button class="danger">Reject and delete</button></form></li>
 {{else}}<li class="muted">Nothing is waiting.</li>{{end}}</ul>{{end}}

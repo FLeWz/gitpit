@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"gitpit/internal/auth"
 	"gitpit/internal/ci"
 	"gitpit/internal/db"
 	"gitpit/internal/settings"
@@ -98,6 +99,41 @@ func TestAnonymousMergeRequestsWeb(t *testing.T) {
 	}
 	token := tok[1]
 	const mrPath = "/alice/pub/merge_requests/1"
+
+	// by design a read-only user can ls-remote and fetch the pending MR head with plain git over HTTP
+	var bobID int64
+	pool.QueryRow(t.Context(), `SELECT id FROM users WHERE username='bob'`).Scan(&bobID)
+	bobTok, err := auth.CreatePAT(t.Context(), pool, bobID, "t", []string{"repo:read"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	gitAs := func(args ...string) string {
+		t.Helper()
+		c := exec.Command("git", append([]string{"-c", "credential.helper="}, args...)...)
+		c.Dir = t.TempDir()
+		c.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+		out, err := c.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return string(out)
+	}
+	bobURL := strings.Replace(srv.URL, "http://", "http://bob:"+bobTok+"@", 1) + "/alice/pub.git"
+	if out := gitAs("ls-remote", bobURL); !strings.Contains(out, "refs/merge-requests/1/head") {
+		t.Fatalf("ls-remote hides the MR head:\n%s", out)
+	}
+	dst := t.TempDir()
+	gitAs("-C", dst, "init", "-q")
+	gitAs("-C", dst, "fetch", "-q", bobURL, "refs/merge-requests/1/head")
+	if out := gitAs("-C", dst, "show", "-s", "--format=%H", "FETCH_HEAD"); len(strings.TrimSpace(out)) != 40 {
+		t.Fatalf("FETCH_HEAD: %q", out)
+	}
+	if p := c.do("GET", mrPath, nil).Body.String(); !strings.Contains(p, "git fetch origin refs/merge-requests/1/head &amp;&amp; git checkout FETCH_HEAD") || !strings.Contains(p, "http://git.test/alice/pub.git") {
+		t.Fatalf("MR page lacks the check-out box:\n%s", p)
+	}
+	if p := c.do("GET", "/alice/pub/merge_requests/pending", nil).Body.String(); !strings.Contains(p, "refs/merge-requests/1/head") {
+		t.Fatalf("queue page lacks the fetch ref:\n%s", p)
+	}
 
 	// pending: hidden from anonymous, read users and the list; visible to write users
 	for _, cl := range []*client{anon, b} {

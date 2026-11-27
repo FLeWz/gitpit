@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"fmt"
 	"log/slog"
+	"net"
+	"net/netip"
 	"net/url"
 	"os"
 	"os/exec"
@@ -29,6 +31,73 @@ var (
 	importOnce    sync.Once
 	importHook    func() // test seam: runs in the worker after the repo is marked running
 )
+
+// resolveHost is a test seam (no DNS in tests).
+var resolveHost = func(ctx context.Context, host string) ([]netip.Addr, error) {
+	return net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+}
+
+var cgnat = netip.MustParsePrefix("100.64.0.0/10")
+
+func blockedAddr(a netip.Addr) bool {
+	a = a.Unmap().WithZone("")
+	return !a.IsValid() || a.IsLoopback() || a.IsPrivate() || a.IsLinkLocalUnicast() || a.IsMulticast() ||
+		a.IsUnspecified() || cgnat.Contains(a)
+}
+
+// importTarget resolves the URL's host once, rejects it if ANY address is internal (unless allowPrivate),
+// and returns the URL to clone plus git -c options that pin the validated addresses and refuse redirects.
+// Hostless schemes (file, tests only) pass through. shortcut: proxies from the environment resolve DNS
+// themselves, so an http(s)_proxy on the server bypasses the pin; do not set one for the gitpit process.
+func importTarget(ctx context.Context, raw string, allowPrivate bool) (string, []string, error) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" {
+		return raw, nil, nil
+	}
+	host := u.Hostname()
+	scheme := strings.ToLower(u.Scheme)
+	port := u.Port()
+	if !allowPrivate && port != "" && port != "80" && port != "443" && port != "9418" {
+		return "", nil, user.InvalidError("only ports 80, 443 and 9418 can be imported from")
+	}
+	var addrs []netip.Addr
+	if a, err := netip.ParseAddr(host); err == nil {
+		addrs = []netip.Addr{a}
+	} else {
+		// curl/git read 2130706433, 0x7f.1, 0177.0.0.1 as IPs; never hand such a name to them
+		last := host[strings.LastIndex(host, ".")+1:]
+		if last == "" || strings.Trim(last, "0123456789") == "" || strings.HasPrefix(strings.ToLower(last), "0x") {
+			return "", nil, user.InvalidError("that host is not allowed")
+		}
+		if addrs, err = resolveHost(ctx, host); err != nil || len(addrs) == 0 {
+			return "", nil, user.InvalidError("could not resolve the host")
+		}
+	}
+	ips := make([]string, 0, len(addrs))
+	for _, a := range addrs {
+		if !allowPrivate && blockedAddr(a) {
+			return "", nil, user.InvalidError("that host is not allowed (internal address)")
+		}
+		ips = append(ips, a.Unmap().WithZone("").String())
+	}
+	opts := []string{"-c", "http.followRedirects=false"}
+	if scheme == "git" {
+		// git:// cannot pin a name: connect to the validated literal instead (virtual-host daemons won't work)
+		ip := ips[0]
+		if strings.Contains(ip, ":") {
+			ip = "[" + ip + "]"
+		}
+		if port != "" {
+			ip += ":" + port
+		}
+		u.Host = ip
+		return u.String(), opts, nil
+	}
+	if port == "" {
+		port = map[string]string{"http": "80", "https": "443"}[scheme]
+	}
+	return raw, append(opts, "-c", "http.curloptResolve="+host+":"+port+":"+strings.Join(ips, ",")), nil
+}
 
 type ImportOpts struct {
 	URL, Username, Token string // Username/Token optional, http(s) only; never stored or logged
@@ -184,8 +253,12 @@ func (j importJob) clone(ctx context.Context) (string, error) {
 		env = append(env, "GIT_CONFIG_COUNT=1", "GIT_CONFIG_KEY_0=http.extraHeader",
 			"GIT_CONFIG_VALUE_0=Authorization: Basic "+basicAuth(j.user, j.tk))
 	}
+	cloneURL, pin, err := importTarget(ctx, j.url, j.s.ImportAllowPrivate)
+	if err != nil {
+		return "", err
+	}
 	var errb bytes.Buffer
-	cmd := exec.CommandContext(ctx, "git", "clone", "--mirror", "--quiet", "--", j.url, dir)
+	cmd := exec.CommandContext(ctx, "git", append(pin, "clone", "--mirror", "--quiet", "--", cloneURL, dir)...)
 	cmd.Env, cmd.Stderr = env, &errb
 	if err := cmd.Run(); err != nil {
 		if ctx.Err() != nil {

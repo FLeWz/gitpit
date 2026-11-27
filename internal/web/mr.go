@@ -260,7 +260,7 @@ func (s *Server) mrPage(w http.ResponseWriter, r *http.Request, u *user.User, rp
 		"CanApprove": canWrite && m.State == "open" && !(m.AuthorID != nil && *m.AuthorID == u.ID),
 		"CanClose":   live && (canWrite || (m.AuthorID != nil && *m.AuthorID == u.ID)),
 		"Strategy":   rp.MRMergeStrategy, "CanDeleteSource": m.SourceBranch != "" && m.SourceBranch != rp.DefaultBranch,
-		"IsAdmin": u != nil && repo.Can(u, rp, repo.Admin), "Anon": m.Anonymous(),
+		"IsAdmin": u != nil && repo.Can(u, rp, repo.Admin), "Anon": m.Anonymous(), "CloneURL": s.Opts.BaseURL + "/" + rp.Owner + "/" + rp.Name + ".git",
 		"CanModerate": canWrite && m.State == "pending_review", "CanRun": canWrite && m.Source == "anonymous" && m.State == "open"}
 	switch tab {
 	case "commits":
