@@ -1,0 +1,16 @@
+{{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<h2>Anonymous merge requests</h2>
+{{if not .Data.InstanceOn}}<p class="flash error">The instance switch <code>allow_anonymous_merge_requests</code> is off (admin → Instance). Anonymous pushes are refused everywhere.</p>{{end}}
+{{if and .Data.InstanceOn (eq $r.Visibility "public")}}
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label class="check"><input type="checkbox" name="enabled"{{if $r.AnonymousMergeRequests}} checked{{end}}> Allow anonymous merge requests (<code>git push https://… HEAD:refs/for/&lt;branch&gt; -o email=…</code>, no account needed)</label>
+<label class="check"><input type="checkbox" name="moderation"{{if $r.AnonModeration}} checked{{end}}> Moderation: new ones wait for a writer's approval and stay hidden until then</label>
+<p class="muted">Limits (admin → Instance): {{.Data.Set.AnonMaxPushBytes}} bytes per push, {{.Data.Set.AnonMaxPerIPHour}} per IP per hour, {{.Data.Set.AnonMaxOpenPerRepo}} open per repository. Pipelines never start automatically for them.</p>
+<button>Save</button></form>
+{{else if .Data.InstanceOn}}<p class="muted">Only public repositories can accept anonymous merge requests.</p>{{end}}
+<p><a href="/{{$r.Owner}}/{{$r.Name}}/merge_requests/pending">Moderation queue</a></p>
+<div class="card"><h3>Bulk</h3><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous/bulk" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="op" value="close"><button>Close all open anonymous merge requests</button></form>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous/bulk" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="op" value="delete"><button class="danger">Delete all unmerged anonymous merge requests</button></form></div>
+<div class="card"><h3>Bans</h3>
+<ul>{{range .Data.Bans}}<li>{{.Kind}} <code>{{.Value}}</code> <form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous/ban" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="op" value="unban"><input type="hidden" name="kind" value="{{.Kind}}"><input type="hidden" name="value" value="{{.Value}}"><button>Unban</button></form></li>{{else}}<li class="muted">No bans.</li>{{end}}</ul>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/anonymous/ban" class="filters"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="kind" aria-label="Kind"><option>email</option><option>ip</option></select><input name="value" required placeholder="bob@example.com or 203.0.113.7"><button class="danger">Ban</button></form></div>{{end}}

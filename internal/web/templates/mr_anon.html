@@ -1,0 +1,7 @@
+{{define "content"}}{{$r := .Data.Repo}}{{$m := .Data.MR}}
+<h2>{{$m.Title}} <span class="muted">!{{$m.IID}}</span> <span class="badge">{{$m.State}}</span> <span class="badge">anonymous</span></h2>
+<p class="muted">Your anonymous merge request to {{$r.Owner}}/{{$r.Name}} → <code>{{$m.TargetBranch}}</code>. Keep this link secret: it is your edit token.{{if eq $m.State "pending_review"}} It is waiting for a maintainer to approve it.{{end}}</p>
+{{range .Data.Comments}}<div class="card"><div class="muted">{{.Author}}{{if not .AuthorID}} <span class="badge">anonymous</span>{{end}} · {{.CreatedAt.Format "2006-01-02 15:04"}}</div><div class="md">{{.HTML}}</div></div>
+{{else}}<p class="muted">No comments yet.</p>{{end}}
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/merge_requests/{{$m.IID}}/anon" class="card"><input type="hidden" name="token" value="{{.Data.Token}}">{{if .CSRF}}<input type="hidden" name="csrf" value="{{.CSRF}}">{{end}}
+<label>Comment (markdown)<textarea name="body" rows="5" required>{{.Data.Body}}</textarea></label><button>Comment</button></form>{{end}}
