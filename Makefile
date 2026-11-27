@@ -2,7 +2,7 @@ TEST_DB_NAME  ?= gitpit-test-pg
 TEST_DB_PORT  ?= 54329
 TEST_DB_URL   ?= postgres://gitpit:test@127.0.0.1:$(TEST_DB_PORT)/gitpit?sslmode=disable
 
-.PHONY: build test test-db-up test-db-down dev image vet
+.PHONY: build test test-db-up test-db-down dev image image-vm image-runner vet
 
 build:
 	go build -o bin/gitpit ./cmd/gitpit
@@ -29,3 +29,9 @@ dev:
 
 image:
 	docker build -f docker/Dockerfile -t gitpit:latest .
+
+image-vm:
+	docker build -f docker/Dockerfile --target vm -t gitpit:vm .
+
+image-runner:
+	docker build -f docker/Dockerfile --target runner -t gitpit-runner:latest .

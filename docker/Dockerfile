@@ -20,7 +20,7 @@ VOLUME /data
 ENTRYPOINT ["tini", "--", "gitpit-runner"]
 # Needs GITPIT_URL, GITPIT_REGISTRATION_TOKEN (first start) and docker socket access (group_add) for the docker executor.
 
-FROM alpine:3 AS runtime
+FROM alpine:3 AS base
 RUN apk add --no-cache git git-daemon ca-certificates tini \
  && adduser -D -u 1000 gitpit \
  && mkdir /data && chown gitpit /data
@@ -33,4 +33,11 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD ["gitpit", "-heal
 ENTRYPOINT ["tini", "--", "gitpit"]
 # Docker socket access: run with group_add of the host docker group (see docker-compose.yml).
 
-# vm target (milestone 9) adds qemu; not built yet.
+# `--target vm` adds qemu for the vm executor (needs /dev/kvm). xorriso builds the cloud-init ISO.
+FROM base AS vm
+USER root
+RUN apk add --no-cache qemu-system-x86_64 qemu-img xorriso
+USER gitpit
+
+# Last stage = default target of a plain `docker build`: the small server image.
+FROM base AS runtime
