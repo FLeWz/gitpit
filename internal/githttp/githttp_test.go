@@ -5,11 +5,13 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -181,5 +183,63 @@ func TestAnonNeedsAuth(t *testing.T) {
 		if got := anonNeedsAuth(bufio.NewReader(strings.NewReader(body))); got != c.want {
 			t.Errorf("%s: got %v", c.ref, got)
 		}
+	}
+}
+
+// Account password (username or email) works for git over HTTP; wrong ones fail and are rate limited.
+func TestGitPasswordAuth(t *testing.T) {
+	ctx := context.Background()
+	pool := db.TestPool(t)
+	store := &repo.Store{DB: pool, Root: t.TempDir()}
+	h, _ := New(store)
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	hash, err := auth.HashPassword("correct horse")
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := user.Create(ctx, pool, "alice", "alice@x.test", "user", hash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Create(ctx, alice, "priv", repo.CreateOpts{Visibility: "private"}); err != nil {
+		t.Fatal(err)
+	}
+	remote := func(login, pw string) string {
+		u, _ := url.Parse(srv.URL + "/alice/priv.git")
+		u.User = url.UserPassword(login, pw)
+		return u.String()
+	}
+	work := t.TempDir()
+	for i, login := range []string{"alice", "alice@x.test"} {
+		d := filepath.Join(work, "ok"+strconv.Itoa(i))
+		if out, err := runGit(t, work, "clone", remote(login, "correct horse"), d); err != nil {
+			t.Fatalf("clone with password as %q: %v\n%s", login, err, out)
+		}
+	}
+	d := filepath.Join(work, "ok0")
+	os.WriteFile(filepath.Join(d, "f"), []byte("x"), 0o644)
+	runGit(t, d, "add", ".")
+	runGit(t, d, "commit", "-m", "x")
+	if out, err := runGit(t, d, "push", "origin", "HEAD:refs/heads/main"); err != nil {
+		t.Fatalf("push with password: %v\n%s", err, out)
+	}
+	if out, err := runGit(t, work, "clone", remote("alice", "wrong"), filepath.Join(work, "bad")); err == nil {
+		t.Fatalf("wrong password accepted:\n%s", out)
+	}
+	// hammering wrong passwords ends in 429
+	var last int
+	for i := 0; i < 60; i++ {
+		req, _ := http.NewRequest("GET", srv.URL+"/alice/priv.git/info/refs?service=git-upload-pack", nil)
+		req.SetBasicAuth("alice", "wrong"+strconv.Itoa(i))
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		last = resp.StatusCode
+	}
+	if last != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 after many failures, got %d", last)
 	}
 }

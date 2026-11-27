@@ -30,6 +30,8 @@ type Handler struct {
 	store *repo.Store
 	git   string // path to the git binary
 
+	pwLimit *auth.Limiter // account-password attempts per client IP
+
 	Trusted []netip.Prefix // trusted reverse proxies (config.ClientIP)
 }
 
@@ -38,7 +40,8 @@ func New(store *repo.Store) (*Handler, error) {
 	if err != nil {
 		return nil, fmt.Errorf("git not found: %w", err)
 	}
-	return &Handler{store: store, git: g}, nil
+	// Password tries are expensive (argon2) and guessable: bound them per client IP.
+	return &Handler{store: store, git: g, pwLimit: auth.NewLimiter(0.5, 40)}, nil
 }
 
 // Smart-HTTP endpoints only; the dumb protocol (objects/*, HEAD) is not served.
@@ -64,7 +67,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		action, scope = repo.Write, "repo:write"
 	}
 
-	// Basic auth with username + PAT only; account passwords are never accepted here.
+	// Basic auth: username + PAT, or username/email + account password (no 2FA exists).
 	var u *user.User
 	var jobRepo int64 // set when authenticated by a CI job token (fetch of its own repo only)
 	if name, tok, ok := r.BasicAuth(); ok && name == "gitpit-ci-token" {
@@ -86,8 +89,17 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		var err error
 		u, scopes, err = auth.AuthenticatePAT(r.Context(), h.store.DB, name, tok)
 		if errors.Is(err, auth.ErrBadCredentials) {
-			h.challenge(w)
-			return
+			// Not a PAT: accept the account password (username or email) with full access.
+			if !h.pwLimit.Allow(config.ClientIP(r, h.Trusted)) {
+				http.Error(w, "too many authentication attempts", http.StatusTooManyRequests)
+				return
+			}
+			u, err = auth.Login(r.Context(), h.store.DB, name, tok)
+			scopes = []string{"repo:read", "repo:write"}
+			if errors.Is(err, auth.ErrBadCredentials) {
+				h.challenge(w)
+				return
+			}
 		}
 		if err != nil {
 			slog.Error("git auth", "err", err)

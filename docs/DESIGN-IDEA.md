@@ -192,7 +192,7 @@ If the socket is not mounted and the docker executor is enabled, log one clear w
 - **Login**: username or email + password. Session cookie: `HttpOnly`, `Secure` when base URL is https, `SameSite=Lax`, 30-day sliding. Sessions stored in DB (so they can be revoked).
 - **CSRF**: token per session, checked on all non-GET forms; htmx sends it as header.
 - **Git auth**:
-  - HTTPS: Basic auth with username + personal access token (PAT). Passwords not accepted for git.
+  - HTTPS: Basic auth with username + personal access token (PAT), or username/email + account password (full access, per-IP rate limited; decision: owner wants plain `git push` prompts to work with login credentials). PATs remain the scoped option and are recommended for CI/automation.
   - SSH: user-uploaded public keys; key fingerprint → user.
 - **PATs**: scopes `repo:read`, `repo:write`, `ci`, `admin`. Store only SHA-256 hash. Show once.
 - **Rate limit** login + invite endpoints (in-memory token bucket per IP).
