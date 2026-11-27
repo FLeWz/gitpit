@@ -90,6 +90,19 @@ func TestBrowse(t *testing.T) {
 	if p := get(a, "/alice/proj/blob/feature/x/x.txt", 200); !strings.Contains(p, "feature file") {
 		t.Error("slash ref blob")
 	}
+
+	// markdown files render by default (sanitized); ?display=source shows the code view
+	md := get(a, "/alice/proj/blob/main/README.md", 200)
+	if !strings.Contains(md, "<h1") || !strings.Contains(md, "markdown-body") || strings.Contains(md, `class="blob chroma"`) ||
+		strings.Contains(md, "<script>alert") || strings.Contains(md, "javascript:") || strings.Contains(md, "data-nav=") {
+		t.Fatalf("markdown blob not rendered/sanitized:\n%s", md)
+	}
+	if src := get(a, "/alice/proj/blob/main/README.md?display=source", 200); !strings.Contains(src, `class="blob chroma"`) || strings.Contains(src, `<h1 id=`) {
+		t.Fatal("?display=source does not show the code view")
+	}
+	if code := get(a, "/alice/proj/blob/main/src/main.go", 200); !strings.Contains(code, `class="blob chroma"`) || strings.Contains(code, "Preview</a>") {
+		t.Fatal("non-markdown file changed")
+	}
 	// blob: highlighted, anchors, raw/blame links
 	p := get(a, "/alice/proj/blob/main/src/main.go", 200)
 	for _, want := range []string{`id="L3"`, `href="#L3"`, `class="kd"`, "/alice/proj/raw/main/src/main.go", "/alice/proj/blame/main/src/main.go"} {

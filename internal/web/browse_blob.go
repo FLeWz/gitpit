@@ -111,33 +111,41 @@ func (b *bctx) blob(w http.ResponseWriter, r *http.Request) {
 			b.s.Fail(w, r, err)
 			return
 		}
-		text := strings.TrimSuffix(string(data), "\n")
-		lines := strings.Split(text, "\n")
-		if len(data) == 0 {
-			lines = nil
-		}
-		type line struct {
-			N    int
-			HTML template.HTML
-		}
-		d["NavStatus"] = ""
-		var symbols map[string]bool // names with a definition in this repo+commit; nil until indexed
-		if codenav.Detect(b.path) != "" {
-			if sha, err := b.g.ResolveRef(r.Context(), b.ref); err == nil {
-				st, _ := b.s.Codenav.Ensure(r.Context(), b.rp.ID, sha)
-				if d["NavStatus"] = st; st == "done" {
-					symbols, _ = b.s.Codenav.KnownSymbols(r.Context(), b.rp.ID, sha, b.path)
-				}
+		if ext := strings.ToLower(path.Ext(b.path)); ext == ".md" || ext == ".markdown" {
+			d["IsMarkdown"], d["PreviewURL"], d["SourceURL"] = true, b.url("blob", b.path), b.url("blob", b.path)+"?display=source"
+			if r.URL.Query().Get("display") != "source" { // GitHub-style: rendered by default, ?display=source for the code
+				d["Markdown"] = b.renderReadme(b.path, data)
 			}
 		}
-		d["NavURL"], d["NavPath"] = b.base+"/codenav", b.path
-		d["Outline"] = outline(b.path, data)
-		rendered := renderBlob(lines, lexerFor(b.path), symbols)
-		ls := make([]line, len(lines))
-		for i := range lines {
-			ls[i] = line{i + 1, rendered[i]}
+		if d["Markdown"] == nil {
+			text := strings.TrimSuffix(string(data), "\n")
+			lines := strings.Split(text, "\n")
+			if len(data) == 0 {
+				lines = nil
+			}
+			type line struct {
+				N    int
+				HTML template.HTML
+			}
+			d["NavStatus"] = ""
+			var symbols map[string]bool // names with a definition in this repo+commit; nil until indexed
+			if codenav.Detect(b.path) != "" {
+				if sha, err := b.g.ResolveRef(r.Context(), b.ref); err == nil {
+					st, _ := b.s.Codenav.Ensure(r.Context(), b.rp.ID, sha)
+					if d["NavStatus"] = st; st == "done" {
+						symbols, _ = b.s.Codenav.KnownSymbols(r.Context(), b.rp.ID, sha, b.path)
+					}
+				}
+			}
+			d["NavURL"], d["NavPath"] = b.base+"/codenav", b.path
+			d["Outline"] = outline(b.path, data)
+			rendered := renderBlob(lines, lexerFor(b.path), symbols)
+			ls := make([]line, len(lines))
+			for i := range lines {
+				ls[i] = line{i + 1, rendered[i]}
+			}
+			d["Lines"] = ls
 		}
-		d["Lines"] = ls
 	}
 	var open []string
 	if dir := path.Dir(b.path); dir != "." {
