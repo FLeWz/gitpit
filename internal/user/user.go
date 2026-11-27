@@ -61,6 +61,9 @@ var nameRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,39}$`)
 var reserved = map[string]bool{"login": true, "logout": true, "setup": true, "invite": true, "reset": true,
 	"settings": true, "admin": true, "static": true, "healthz": true, "api": true, "new": true, "explore": true}
 
+// IsReserved reports whether s is a top-level route name that can't be a username.
+func IsReserved(s string) bool { return reserved[strings.ToLower(s)] }
+
 func ValidUsername(s string) error {
 	if !nameRe.MatchString(s) || reserved[strings.ToLower(s)] {
 		return InvalidError("username must be 1-39 characters of letters, digits, - or _ and not a reserved word")
@@ -100,6 +103,10 @@ func Create(ctx context.Context, db DBTX, username, email, role, hash string) (*
 
 func ByID(ctx context.Context, db DBTX, id int64) (*User, error) {
 	return Scan(db.QueryRow(ctx, `SELECT `+Cols+` FROM users u WHERE u.id=$1`, id))
+}
+
+func ByUsername(ctx context.Context, db DBTX, username string) (*User, error) {
+	return Scan(db.QueryRow(ctx, `SELECT `+Cols+` FROM users u WHERE lower(u.username)=lower($1)`, username))
 }
 
 // ByLogin matches username or email, case-insensitively.

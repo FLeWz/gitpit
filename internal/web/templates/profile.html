@@ -1,0 +1,9 @@
+{{define "content"}}<div class="profile"><span class="avatar">{{.Data.Initial}}</span><div><h1>{{.Data.Owner.Username}}</h1>
+<span class="muted">Joined {{.Data.Owner.CreatedAt.Format "2006-01-02"}}</span></div></div>
+<form method="get" class="filters"><input name="q" value="{{.Data.Opts.Search}}" placeholder="Find a repository…">
+<select name="sort"><option value="updated"{{if eq .Data.Opts.Sort "updated"}} selected{{end}}>Last updated</option><option value="name"{{if eq .Data.Opts.Sort "name"}} selected{{end}}>Name</option></select>
+<select name="visibility"><option value="">All</option><option value="public"{{if eq .Data.Opts.Visibility "public"}} selected{{end}}>Public</option><option value="private"{{if eq .Data.Opts.Visibility "private"}} selected{{end}}>Private</option></select>
+<button>Filter</button>{{if .Data.Self}} <a href="/new">New repository</a>{{end}}</form>
+<ul class="repos">{{range .Data.Repos}}<li><a href="/{{.Owner}}/{{.Name}}">{{.Name}}</a> <span class="badge">{{.Visibility}}</span>{{if .Archived}} <span class="badge">archived</span>{{end}}
+{{if .Description}}<p class="muted">{{.Description}}</p>{{end}}<span class="muted">Updated {{.UpdatedAt.Format "2006-01-02 15:04"}}</span></li>
+{{else}}<li class="muted">No repositories.</li>{{end}}</ul>{{end}}

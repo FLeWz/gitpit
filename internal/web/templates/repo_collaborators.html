@@ -1,0 +1,9 @@
+{{define "content"}}{{template "repohead" .Data.Repo}}{{template "repotabs" .Data.Repo}}
+{{$r := .Data.Repo}}
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/collaborators" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Username<input name="username" required></label>
+<label>Level<select name="level"><option>read</option><option>write</option><option>admin</option></select></label><button>Add / update</button></form>
+<table><tr><th>User</th><th>Level</th><th></th></tr>
+{{range .Data.Collabs}}<tr><td><a href="/{{.Username}}">{{.Username}}</a></td><td>{{.Level}}</td>
+<td><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/collaborators/{{.UserID}}/remove" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Remove</button></form></td></tr>
+{{else}}<tr><td colspan="3" class="muted">No collaborators.</td></tr>{{end}}</table>{{end}}

@@ -27,3 +27,9 @@ th{background:var(--surface)}
 .secret{padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow-x:auto}
 .tabs{display:flex;gap:16px;border-bottom:1px solid var(--border);margin-bottom:16px;padding-bottom:8px}
 code{background:var(--surface);padding:1px 6px;border-radius:6px}
+.badge{font-size:12px;font-weight:500;padding:0 7px;border:1px solid var(--border);border-radius:2em;color:var(--muted);vertical-align:middle}
+.profile{display:flex;gap:16px;align-items:center;margin-bottom:16px}.profile h1{margin:0}
+.avatar{width:64px;height:64px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:600}
+.filters{display:flex;gap:8px;align-items:center;margin-bottom:8px}.filters input{margin:0}
+select{padding:5px 8px;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:6px}
+ul.repos{list-style:none;padding:0;margin:0}ul.repos li{padding:12px 0;border-bottom:1px solid var(--border)}ul.repos p{margin:4px 0}

@@ -17,6 +17,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"gitpit/internal/auth"
+	"gitpit/internal/githttp"
+	"gitpit/internal/repo"
 	"gitpit/internal/user"
 )
 
@@ -27,6 +29,9 @@ type Options struct {
 	BaseURL string      // no trailing slash; https => Secure cookies
 	Setup   *auth.Setup // nil when users already exist
 	Secret  string      // reserved for later milestones (CI variable encryption)
+	DataDir string      // GITPIT_DATA_DIR; bare repos live in DataDir/repos
+	SSHHost string      // shown in SSH clone URLs
+	SSHPort string
 }
 
 // Server is the root of the web app. Later milestones register routes on Mux
@@ -38,6 +43,13 @@ type Server struct {
 	Opts  Options
 	pages map[string]*template.Template
 	limit *auth.Limiter // login / invite / reset / setup
+
+	// Repos is the repo store. RepoMux serves /<owner>/<repo>/<rest>: register routes
+	// relative to the repo ("GET /tree/{ref}/{path...}"); the handler gets the repo
+	// via RepoFrom(r), already checked for Read access (see repo.go).
+	Repos   *repo.Store
+	RepoMux *http.ServeMux
+	git     http.Handler // /<owner>/<repo>.git/...
 }
 
 // Page is the data every layout-based template receives.
@@ -50,7 +62,12 @@ type Page struct {
 
 func NewServer(pool *pgxpool.Pool, o Options) *Server {
 	s := &Server{Pool: pool, Mux: http.NewServeMux(), Opts: o, pages: map[string]*template.Template{},
-		limit: auth.NewLimiter(1.0/3, 10)}
+		limit: auth.NewLimiter(1.0/3, 10), RepoMux: http.NewServeMux(),
+		Repos: &repo.Store{DB: pool, Root: o.DataDir}}
+	var err error
+	if s.git, err = githttp.New(s.Repos); err != nil {
+		panic(err) // git is a hard runtime dependency
+	}
 	files, _ := fs.Glob(assets, "templates/*.html")
 	for _, f := range files {
 		if path.Base(f) == "layout.html" {
@@ -61,6 +78,7 @@ func NewServer(pool *pgxpool.Pool, o Options) *Server {
 	s.Mux.HandleFunc("GET /healthz", s.healthz)
 	s.Mux.Handle("GET /static/", http.FileServerFS(assets))
 	s.authRoutes()
+	s.repoRoutes()
 	return s
 }
 

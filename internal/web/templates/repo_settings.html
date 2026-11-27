@@ -1,0 +1,22 @@
+{{define "content"}}{{template "repohead" .Data.Repo}}{{template "repotabs" .Data.Repo}}
+{{$r := .Data.Repo}}
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}"><h2>General</h2>
+<label>Description<input name="description" value="{{$r.Description}}" maxlength="500"></label>
+<label>Default branch<input name="default_branch" value="{{$r.DefaultBranch}}" required></label>
+<fieldset><legend>Visibility</legend>
+<label class="check"><input type="radio" name="visibility" value="private"{{if ne $r.Visibility "public"}} checked{{end}}> Private</label>
+<label class="check"><input type="radio" name="visibility" value="public"{{if eq $r.Visibility "public"}} checked{{end}}> Public</label></fieldset>
+<label class="check"><input type="checkbox" name="merge_requests"{{if $r.MergeRequestsEnabled}} checked{{end}}> Merge requests</label>
+<label class="check"><input type="checkbox" name="issues"{{if $r.IssuesEnabled}} checked{{end}}> Issues</label>
+<label>Merge strategy<select name="merge_strategy">{{range $s := .Data.Strategies}}<option{{if eq $s $r.MRMergeStrategy}} selected{{end}}>{{$s}}</option>{{end}}</select></label>
+<button>Save</button></form>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/archive" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}"><h2>Archive</h2>
+<p class="muted">Archived repositories are read-only.</p><button>{{if $r.Archived}}Unarchive{{else}}Archive{{end}} this repository</button></form>
+{{if .Data.IsOwner}}<h2>Danger zone</h2>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/rename" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>New name<input name="name" required maxlength="100"></label><button class="danger">Rename</button></form>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/transfer" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Transfer to user<input name="username" required></label>
+<label>Type <code>{{$r.Owner}}/{{$r.Name}}</code> to confirm<input name="confirm" required autocomplete="off"></label><button class="danger">Transfer</button></form>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/delete" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Type <code>{{$r.Owner}}/{{$r.Name}}</code> to delete this repository permanently<input name="confirm" required autocomplete="off"></label><button class="danger">Delete repository</button></form>{{end}}{{end}}

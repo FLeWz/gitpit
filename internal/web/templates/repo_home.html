@@ -1,0 +1,9 @@
+{{define "content"}}{{template "repohead" .Data.Repo}}{{if .Data.Repo.Description}}<p class="muted">{{.Data.Repo.Description}}</p>{{end}}
+{{if .Data.CanAdmin}}{{template "repotabs" .Data.Repo}}{{end}}
+<div class="card"><strong>Clone</strong><pre class="secret">{{.Data.HTTPURL}}</pre><pre class="secret">{{.Data.SSHURL}}</pre>
+<span class="muted">Over HTTPS, use your username and a personal access token (<a href="/settings/tokens">create one</a>) as the password.</span></div>
+{{if .Data.Empty}}<div class="card"><strong>This repository is empty.</strong>
+<pre class="secret">git init -b {{.Data.Repo.DefaultBranch}}
+git add . &amp;&amp; git commit -m "first commit"
+git remote add origin {{.Data.HTTPURL}}
+git push -u origin {{.Data.Repo.DefaultBranch}}</pre></div>{{end}}{{end}}

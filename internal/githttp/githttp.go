@@ -1,0 +1,168 @@
+// Package githttp serves git smart HTTP at /<owner>/<repo>.git/... by running
+// `git http-backend` as CGI behind PAT auth and repo.Can.
+package githttp
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/cgi"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+
+	"gitpit/internal/auth"
+	"gitpit/internal/repo"
+	"gitpit/internal/user"
+)
+
+type Handler struct {
+	store *repo.Store
+	git   string // path to the git binary
+}
+
+func New(store *repo.Store) (*Handler, error) {
+	g, err := exec.LookPath("git")
+	if err != nil {
+		return nil, fmt.Errorf("git not found: %w", err)
+	}
+	return &Handler{store: store, git: g}, nil
+}
+
+// Smart-HTTP endpoints only; the dumb protocol (objects/*, HEAD) is not served.
+var allowed = map[string]bool{"info/refs": true, "git-upload-pack": true, "git-receive-pack": true}
+
+func (h *Handler) challenge(w http.ResponseWriter) {
+	w.Header().Set("WWW-Authenticate", `Basic realm="Gitpit", charset="UTF-8"`)
+	http.Error(w, "authentication required", http.StatusUnauthorized)
+}
+
+// ServeHTTP expects r.URL.Path = /<owner>/<repo>.git/<endpoint>.
+func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	parts := strings.SplitN(strings.TrimPrefix(r.URL.Path, "/"), "/", 3)
+	if len(parts) != 3 || !strings.HasSuffix(parts[1], ".git") || !allowed[parts[2]] {
+		http.NotFound(w, r)
+		return
+	}
+	owner, name := parts[0], strings.TrimSuffix(parts[1], ".git")
+
+	write := parts[2] == "git-receive-pack" || (parts[2] == "info/refs" && r.URL.Query().Get("service") == "git-receive-pack")
+	action, scope := repo.Read, "repo:read"
+	if write {
+		action, scope = repo.Write, "repo:write"
+	}
+
+	// Basic auth with username + PAT only; account passwords are never accepted here.
+	var u *user.User
+	if name, tok, ok := r.BasicAuth(); ok {
+		var scopes []string
+		var err error
+		u, scopes, err = auth.AuthenticatePAT(r.Context(), h.store.DB, name, tok)
+		if errors.Is(err, auth.ErrBadCredentials) {
+			h.challenge(w)
+			return
+		}
+		if err != nil {
+			slog.Error("git auth", "err", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
+		// repo:write implies fetch.
+		if !slices.Contains(scopes, scope) && !(scope == "repo:read" && slices.Contains(scopes, "repo:write")) {
+			http.Error(w, "token lacks scope "+scope, http.StatusForbidden)
+			return
+		}
+	}
+
+	rp, err := h.store.Get(r.Context(), u, owner, name)
+	if err != nil && !errors.Is(err, repo.ErrNotFound) {
+		slog.Error("git repo lookup", "err", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	switch {
+	case err == nil && repo.Can(u, rp, action):
+	case u == nil:
+		h.challenge(w) // anonymous: don't reveal whether a private repo exists; anonymous push stays rejected
+		return
+	case err != nil || !repo.Can(u, rp, repo.Read):
+		http.NotFound(w, r)
+		return
+	case rp.Archived:
+		http.Error(w, "repository is archived (read-only)", http.StatusForbidden)
+		return
+	default:
+		http.Error(w, "you do not have write access to this repository", http.StatusForbidden)
+		return
+	}
+
+	env := []string{
+		"GIT_HTTP_EXPORT_ALL=1",
+		"GIT_PROJECT_ROOT=" + h.store.Dir(rp), // PATH_INFO is just the endpoint, so nothing user-controlled is joined
+		"GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
+		"GITPIT_REPO_ID=" + strconv.FormatInt(rp.ID, 10),
+		"GITPIT_VIA=http",
+		"GITPIT_USER_ID=", "GITPIT_USERNAME=",
+	}
+	if u != nil {
+		// REMOTE_USER also enables receive-pack in http-backend.
+		env = append(env, "REMOTE_USER="+u.Username, "GITPIT_USER_ID="+strconv.FormatInt(u.ID, 10), "GITPIT_USERNAME="+u.Username)
+	}
+	if r.ContentLength < 0 && r.Body != nil && r.Body != http.NoBody {
+		// git sends big pushes chunked; http-backend answers 400 without CONTENT_LENGTH, so spool to disk.
+		f, err := h.spool(w, r)
+		if err != nil {
+			slog.Error("spool push body", "err", err)
+			http.Error(w, "could not read request body", http.StatusBadRequest)
+			return
+		}
+		defer f.Close() // already unlinked
+		r.Body = f
+	}
+	(&cgi.Handler{
+		Path:       h.git,
+		Args:       []string{"http-backend"},
+		Root:       "/" + parts[0] + "/" + parts[1],
+		Env:        env,
+		InheritEnv: []string{"GITPIT_DATABASE_URL", "GITPIT_BIN", "HOME"},
+		Stderr:     slogWriter{},
+	}).ServeHTTP(w, r)
+}
+
+type slogWriter struct{}
+
+func (slogWriter) Write(p []byte) (int, error) {
+	slog.Warn("git http-backend", "stderr", strings.TrimSpace(string(p)))
+	return len(p), nil
+}
+
+// maxPush bounds one request body. shortcut: fixed 1 GiB, make it an instance setting with M10b limits.
+const maxPush = 1 << 30
+
+// spool copies the body to an unlinked temp file under DataDir/tmp and fixes r.ContentLength.
+func (h *Handler) spool(w http.ResponseWriter, r *http.Request) (*os.File, error) {
+	dir := filepath.Join(h.store.Root, "tmp")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	f, err := os.CreateTemp(dir, "push-*")
+	if err != nil {
+		return nil, err
+	}
+	os.Remove(f.Name())
+	n, err := io.Copy(f, http.MaxBytesReader(w, r.Body, maxPush))
+	if err == nil {
+		_, err = f.Seek(0, io.SeekStart)
+	}
+	if err != nil {
+		f.Close()
+		return nil, err
+	}
+	r.ContentLength, r.TransferEncoding = n, nil
+	return f, nil
+}

@@ -62,9 +62,10 @@ func (s *Server) startSession(w http.ResponseWriter, r *http.Request, u *user.Us
 	return nil
 }
 
+// home: logged in = your profile, logged out = login.
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	s.RequireUser(func(w http.ResponseWriter, r *http.Request, u *user.User) {
-		s.Render(w, r, 200, "home", Page{Title: u.Username})
+		s.profile(w, r, u.Username)
 	})(w, r)
 }
 

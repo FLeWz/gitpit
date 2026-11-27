@@ -16,10 +16,15 @@ import (
 	"gitpit/internal/auth"
 	"gitpit/internal/config"
 	"gitpit/internal/db"
+	"gitpit/internal/githook"
 	"gitpit/internal/web"
 )
 
 func main() {
+	// Hooks run inside git: no config/DB-pool setup, minimal startup.
+	if len(os.Args) > 1 && os.Args[1] == "hook" {
+		os.Exit(githook.Run(os.Args[2:], os.Stdin, os.Stdout, os.Stderr, os.Getenv))
+	}
 	healthcheck := flag.Bool("healthcheck", false, "probe /healthz on the local HTTP port and exit")
 	flag.Parse()
 
@@ -59,7 +64,8 @@ func run(cfg *config.Config) error {
 	if err != nil {
 		return fmt.Errorf("bootstrap: %w", err)
 	}
-	web := web.NewServer(pool, web.Options{BaseURL: cfg.BaseURL, Setup: setup, Secret: secret})
+	web := web.NewServer(pool, web.Options{BaseURL: cfg.BaseURL, Setup: setup, Secret: secret,
+		DataDir: cfg.DataDir, SSHHost: cfg.SSHHost, SSHPort: cfg.SSHPortPublic})
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,

@@ -1,0 +1,10 @@
+{{define "content"}}<h1>New repository</h1>
+<form method="post" action="/new" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Name<input name="name" value="{{.Data.Name}}" required maxlength="100" pattern="[A-Za-z0-9._\-]+"></label>
+<label>Description<input name="description" value="{{.Data.Description}}" maxlength="500"></label>
+<fieldset><legend>Visibility</legend>
+<label class="check"><input type="radio" name="visibility" value="private"{{if ne .Data.Visibility "public"}} checked{{end}}> Private</label>
+<label class="check"><input type="radio" name="visibility" value="public"{{if eq .Data.Visibility "public"}} checked{{end}}> Public</label></fieldset>
+<label class="check"><input type="checkbox" name="readme"{{if .Data.Readme}} checked{{end}}> Add a README</label>
+<label class="check"><input type="checkbox" name="gitignore"{{if .Data.Gitignore}} checked{{end}}> Add a .gitignore</label><br><br>
+<button>Create repository</button></form>{{end}}
