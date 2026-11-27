@@ -5,13 +5,16 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
     restart: unless-stopped
-    ports: ["3000:3000", "2222:2222"]
+    ports: ["${GITPIT_HTTP_BIND:-0.0.0.0}:3000:3000", "${GITPIT_SSH_BIND:-0.0.0.0}:2222:2222"]
     depends_on:
       db: { condition: service_healthy }
     environment:
       GITPIT_BASE_URL: ${GITPIT_BASE_URL:-http://localhost:3000}
       GITPIT_DATABASE_URL: postgres://gitpit:${PG_PASSWORD:?set PG_PASSWORD}@db:5432/gitpit?sslmode=disable
       GITPIT_BUILTIN_RUNNER: docker
+      GITPIT_SECRET: ${GITPIT_SECRET:-}
+      GITPIT_TRUSTED_PROXIES: ${GITPIT_TRUSTED_PROXIES:-}
+      GITPIT_SSH_PORT_PUBLIC: ${GITPIT_SSH_PORT_PUBLIC:-2222}
     volumes:
       - gitpit-data:/data
       - /var/run/docker.sock:/var/run/docker.sock   # optional: enables docker runner
