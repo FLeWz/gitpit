@@ -1,10 +1,11 @@
 FROM golang:alpine AS build
+RUN apk add --no-cache build-base
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-ENV CGO_ENABLED=0
-RUN go build -trimpath -ldflags='-s -w' -o /out/gitpit ./cmd/gitpit
+ENV CGO_ENABLED=1
+RUN go build -trimpath -ldflags='-s -w -linkmode external -extldflags "-static"' -o /out/gitpit ./cmd/gitpit
 
 FROM alpine:3 AS runtime
 RUN apk add --no-cache git git-daemon ca-certificates tini \
