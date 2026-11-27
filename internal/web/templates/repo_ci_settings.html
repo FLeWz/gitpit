@@ -1,0 +1,25 @@
+{{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<h2>CI variables</h2>
+<table><tr><th>Key</th><th>Value</th><th>Flags</th><th></th></tr>
+{{range .Data.Vars}}<tr><td><code>{{.Key}}</code></td><td>{{if .Masked}}<span class="muted">•••••••• (masked)</span>{{else}}<code>{{.Value}}</code>{{end}}</td>
+<td>{{if .Masked}}<span class="badge">masked</span> {{end}}{{if .Protected}}<span class="badge">protected</span>{{end}}</td>
+<td><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/ci/variables/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="key" value="{{.Key}}"><button class="danger">Delete</button></form></td></tr>
+{{else}}<tr><td colspan="4" class="muted">No variables.</td></tr>{{end}}</table>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/ci/variables" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Key<input name="key" required maxlength="255" autocomplete="off"></label>
+<label>Value<textarea name="value" rows="2" autocomplete="off"></textarea></label>
+<label class="check"><input type="checkbox" name="masked"> Masked (hidden in logs and here; single line, 8+ characters)</label>
+<label class="check"><input type="checkbox" name="protected"> Protected (only on the default branch)</label>
+<button>Save variable</button> <span class="muted">An existing key is replaced.</span></form>
+<h2>Runners</h2>
+<table><tr><th>Name</th><th>Executors</th><th>Tags</th><th>Version</th><th>Last seen</th><th></th></tr>
+{{range .Data.Runners}}<tr><td>{{.Name}}</td><td>{{join .Executors ", "}}</td><td>{{join .Tags ", "}}</td><td>{{.Version}}</td><td>{{with .LastSeen}}{{.Format "2006-01-02 15:04"}}{{else}}never{{end}}</td>
+<td><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/ci/runners/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Remove</button></form></td></tr>
+{{else}}<tr><td colspan="6" class="muted">No runners dedicated to this repository. Instance runners also pick up its jobs.</td></tr>{{end}}</table>
+<h3>Registration tokens</h3>
+{{if .Data.Secret}}<pre class="secret">gitpit-runner --url {{.Data.BaseURL}} --registration-token {{.Data.Secret}}</pre>{{end}}
+<table>{{range .Data.Tokens}}<tr><td>Token #{{.ID}}</td><td>created {{.CreatedAt.Format "2006-01-02 15:04"}}</td>
+<td><form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/ci/tokens/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Revoke</button></form></td></tr>
+{{else}}<tr><td class="muted">No registration tokens.</td></tr>{{end}}</table>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/ci/tokens" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Create registration token</button></form>
+<p class="muted">Register with <code>gitpit-runner --url {{.Data.BaseURL}} --registration-token &lt;token&gt;</code>; runners registered with a repository token only run this repository's jobs.</p>{{end}}

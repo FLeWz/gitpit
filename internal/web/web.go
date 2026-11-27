@@ -18,6 +18,7 @@ import (
 
 	"gitpit/internal/auth"
 	"gitpit/internal/ci"
+	"gitpit/internal/codenav"
 	"gitpit/internal/githttp"
 	"gitpit/internal/repo"
 	"gitpit/internal/user"
@@ -49,7 +50,8 @@ type Server struct {
 	// relative to the repo ("GET /tree/{ref}/{path...}"); the handler gets the repo
 	// via RepoFrom(r), already checked for Read access (see repo.go).
 	Repos   *repo.Store
-	CI      *ci.Store // set by main (needs the resolved secret); nil in tests that do not need CI
+	Codenav *codenav.Store // symbol index + code search; main runs its worker (Codenav.Run)
+	CI      *ci.Store      // set by main (needs the resolved secret); nil in tests that do not need CI
 	RepoMux *http.ServeMux
 	git     http.Handler // /<owner>/<repo>.git/...
 }
@@ -66,6 +68,7 @@ func NewServer(pool *pgxpool.Pool, o Options) *Server {
 	s := &Server{Pool: pool, Mux: http.NewServeMux(), Opts: o, pages: map[string]*template.Template{},
 		limit: auth.NewLimiter(1.0/3, 10), RepoMux: http.NewServeMux(),
 		Repos: &repo.Store{DB: pool, Root: o.DataDir}}
+	s.Codenav = codenav.NewStore(pool, s.Repos)
 	var err error
 	if s.git, err = githttp.New(s.Repos); err != nil {
 		panic(err) // git is a hard runtime dependency
@@ -75,7 +78,7 @@ func NewServer(pool *pgxpool.Pool, o Options) *Server {
 		if path.Base(f) == "layout.html" {
 			continue
 		}
-		s.pages[strings.TrimSuffix(path.Base(f), ".html")] = template.Must(template.ParseFS(assets, "templates/layout.html", f))
+		s.pages[strings.TrimSuffix(path.Base(f), ".html")] = template.Must(template.New("layout.html").Funcs(s.ciFuncs()).ParseFS(assets, "templates/layout.html", f))
 	}
 	s.Mux.HandleFunc("GET /healthz", s.healthz)
 	s.Mux.Handle("GET /static/", http.FileServerFS(assets))
@@ -83,6 +86,10 @@ func NewServer(pool *pgxpool.Pool, o Options) *Server {
 	s.sshKeyRoutes()
 	s.repoRoutes()
 	s.issueRoutes()
+	s.mrRoutes()
+	s.codenavRoutes()
+	s.adminSettingsRoutes()
+	s.pipelineRoutes()
 	return s
 }
 

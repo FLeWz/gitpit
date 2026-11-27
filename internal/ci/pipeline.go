@@ -268,9 +268,9 @@ func (s *Store) processOneTrigger(ctx context.Context) (bool, error) {
 	defer tx.Rollback(ctx)
 	var id, repoID int64
 	var ref, oldSHA, newSHA string
-	var uid *int64
-	err = tx.QueryRow(ctx, `SELECT id, repo_id, ref, old_sha, new_sha, user_id FROM pipeline_triggers
-		ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1`).Scan(&id, &repoID, &ref, &oldSHA, &newSHA, &uid)
+	var uid, mrID *int64
+	err = tx.QueryRow(ctx, `SELECT id, repo_id, ref, old_sha, new_sha, user_id, mr_id FROM pipeline_triggers
+		ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1`).Scan(&id, &repoID, &ref, &oldSHA, &newSHA, &uid, &mrID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -278,7 +278,7 @@ func (s *Store) processOneTrigger(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	// A failed trigger is logged and dropped: retrying a broken config forever helps nobody.
-	if err := s.runTrigger(ctx, repoID, ref, oldSHA, newSHA, uid); err != nil && !errors.Is(err, ErrNoPipeline) {
+	if err := s.runTrigger(ctx, repoID, ref, oldSHA, newSHA, uid, mrID); err != nil && !errors.Is(err, ErrNoPipeline) {
 		slog.Error("create pipeline for push", "repo", repoID, "ref", ref, "err", err)
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM pipeline_triggers WHERE id=$1`, id); err != nil {
@@ -287,7 +287,7 @@ func (s *Store) processOneTrigger(ctx context.Context) (bool, error) {
 	return true, tx.Commit(ctx)
 }
 
-func (s *Store) runTrigger(ctx context.Context, repoID int64, ref, oldSHA, newSHA string, uid *int64) error {
+func (s *Store) runTrigger(ctx context.Context, repoID int64, ref, oldSHA, newSHA string, uid, mrID *int64) error {
 	var owner, name string
 	if err := s.DB.QueryRow(ctx, `SELECT o.username, r.name FROM repos r JOIN users o ON o.id=r.owner_id WHERE r.id=$1`, repoID).Scan(&owner, &name); err != nil {
 		return err // repo deleted meanwhile
@@ -300,6 +300,17 @@ func (s *Store) runTrigger(ctx context.Context, repoID int64, ref, oldSHA, newSH
 	if uid != nil {
 		actor, _ = user.ByID(ctx, s.DB, *uid)
 	}
-	_, err = s.Create(ctx, NewPipeline{Repo: r, Ref: ref, SHA: newSHA, Before: oldSHA, Source: "push", Actor: actor})
+	np := NewPipeline{Repo: r, Ref: ref, SHA: newSHA, Before: oldSHA, Source: "push", Actor: actor}
+	if mrID != nil { // merge request head: ref is refs/merge-requests/<iid>/head
+		var iid int64
+		var src, tgt, state, source string
+		if err := s.DB.QueryRow(ctx, `SELECT iid, source_branch, target_branch, state, source FROM merge_requests WHERE id=$1`, *mrID).
+			Scan(&iid, &src, &tgt, &state, &source); err != nil || state != "open" {
+			return err // MR deleted meanwhile (nil) or no longer open
+		}
+		np.Source, np.Untrusted = "merge_request_event", source == "anonymous"
+		np.Vars = map[string]string{"CI_MERGE_REQUEST_IID": fmt.Sprint(iid), "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": src, "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": tgt}
+	}
+	_, err = s.Create(ctx, np)
 	return err
 }

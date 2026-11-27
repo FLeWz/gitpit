@@ -7,4 +7,9 @@
 <label class="check"><input type="radio" name="visibility" value="public"{{if eq .Data.Visibility "public"}} checked{{end}}> Public</label></fieldset>
 <label class="check"><input type="checkbox" name="readme"{{if .Data.Readme}} checked{{end}}> Add a README</label>
 <label class="check"><input type="checkbox" name="gitignore"{{if .Data.Gitignore}} checked{{end}}> Add a .gitignore</label><br><br>
+<fieldset><legend>Import from URL (optional)</legend>
+<label>Repository URL (http, https or git)<input type="url" name="import_url" maxlength="2048" placeholder="https://example.com/org/project.git"></label>
+<label>Username (private sources)<input name="import_username" autocomplete="off"></label>
+<label>Access token<input type="password" name="import_token" autocomplete="off"></label>
+<p class="muted">When a URL is set, all branches and tags are mirrored and the README/.gitignore options are ignored.</p></fieldset>
 <button>Create repository</button></form>{{end}}

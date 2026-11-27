@@ -1,0 +1,10 @@
+{{define "content"}}{{$r := .Data.Repo}}{{$j := .Data.J}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<h2>{{$j.Name}} <span class="badge st-{{$j.Status}}">{{$j.Status}}</span></h2>
+<p class="muted">Stage {{$j.Stage}} · <a href="/{{$r.Owner}}/{{$r.Name}}/pipelines/{{$j.PipelineID}}">pipeline #{{$j.PipelineID}}</a> · executor {{$j.Executor}}{{if $j.Image}} · image <code>{{$j.Image}}</code>{{end}}
+{{with $j.ExitCode}} · exit code {{.}}{{end}}{{if $j.FailureReason}} · {{$j.FailureReason}}{{end}}{{if $j.StartedAt}} · started {{$j.StartedAt.Format "2006-01-02 15:04:05"}}{{end}}{{if $j.FinishedAt}} · finished {{$j.FinishedAt.Format "15:04:05"}}{{end}}</p>
+<div class="bar">{{if .Data.CanPlay}}<form method="post" action="{{.Data.Base}}/play" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Play</button></form>{{end}}
+{{if .Data.CanRetry}}<form method="post" action="{{.Data.Base}}/retry" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Retry</button></form>{{end}}
+{{if .Data.CanCancel}}<form method="post" action="{{.Data.Base}}/cancel" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="danger">Cancel</button></form>{{end}}
+{{if .Data.HasArtifacts}}<a href="{{.Data.Base}}/artifacts">Download artifacts</a>{{end}}<a href="{{.Data.Base}}/log">Raw log</a></div>
+<div id="log" class="joblog" data-stream="{{.Data.Base}}/log/stream" data-live="{{if .Data.Live}}1{{end}}"></div>
+<script src="/static/ci.js" defer></script>{{end}}

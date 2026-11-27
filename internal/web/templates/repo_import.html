@@ -1,0 +1,5 @@
+{{define "content"}}{{template "repohead" .Data.Repo}}
+{{if eq .Data.Repo.ImportStatus "failed"}}<div class="card"><p><strong>Import failed.</strong></p><pre>{{.Data.Repo.ImportError}}</pre>
+<p class="muted">Delete this repository under <a href="/{{.Data.Repo.Owner}}/{{.Data.Repo.Name}}/settings">Settings</a> and try again.</p></div>
+{{else}}<div class="card" data-import-refresh><p>Importing… ({{.Data.Repo.ImportStatus}}) This page refreshes automatically.</p></div>
+<script src="/static/import.js" defer></script>{{end}}{{end}}

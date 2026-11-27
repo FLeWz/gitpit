@@ -63,7 +63,14 @@ func (s *Server) newRepoSubmit(w http.ResponseWriter, r *http.Request, u *user.U
 	name := strings.TrimSpace(r.PostFormValue("name"))
 	o := repo.CreateOpts{Description: strings.TrimSpace(r.PostFormValue("description")), Visibility: r.PostFormValue("visibility"),
 		Readme: r.PostFormValue("readme") != "", Gitignore: r.PostFormValue("gitignore") != ""}
-	rp, err := s.Repos.Create(r.Context(), u, name, o)
+	var rp *repo.Repo
+	var err error
+	if iu := strings.TrimSpace(r.PostFormValue("import_url")); iu != "" {
+		rp, err = s.Repos.StartImport(r.Context(), u, name, repo.ImportOpts{URL: iu, Description: o.Description, Visibility: o.Visibility,
+			Username: strings.TrimSpace(r.PostFormValue("import_username")), Token: r.PostFormValue("import_token")})
+	} else {
+		rp, err = s.Repos.Create(r.Context(), u, name, o)
+	}
 	if err == nil {
 		http.Redirect(w, r, repoURL(rp, ""), http.StatusSeeOther)
 		return

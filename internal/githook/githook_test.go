@@ -3,8 +3,10 @@ package githook
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"net/url"
 	"os"
+	"os/exec"
 	"strconv"
 	"strings"
 	"testing"
@@ -55,10 +57,7 @@ func TestHooks(t *testing.T) {
 		t.Fatal("pushed_at not set")
 	}
 	if code, _ := run("pre-receive"); code != 0 {
-		t.Fatal("pre-receive stub should pass")
-	}
-	if code, msg := run("proc-receive"); code != 1 || !strings.Contains(msg, "not available") {
-		t.Fatalf("proc-receive stub: %d %q", code, msg)
+		t.Fatal("pre-receive should pass ordinary pushes")
 	}
 	if code, _ := run("bogus"); code != 2 {
 		t.Fatal("unknown hook")
@@ -104,5 +103,46 @@ func TestPostReceiveQueuesPipelineTriggers(t *testing.T) {
 	}
 	if strings.Join(refs, ",") != "refs/heads/main,refs/tags/v1" {
 		t.Fatalf("triggers: %v", refs)
+	}
+}
+
+func pkt(s string) string { return fmt.Sprintf("%04x%s", len(s)+4, s) }
+
+func TestPreReceiveBlocksServerRefs(t *testing.T) {
+	z, a := strings.Repeat("0", 40), strings.Repeat("a", 40)
+	var errb bytes.Buffer
+	if code := preReceive(strings.NewReader(z+" "+a+" refs/merge-requests/1/head\n"), &errb); code != 1 || !strings.Contains(errb.String(), "managed by the server") {
+		t.Fatalf("refs/merge-requests: %d %q", code, errb.String())
+	}
+	// refs/for is fine while receive.procReceiveRefs routes it to proc-receive (the test cwd is not such a repo, so it is rejected)
+	dir := t.TempDir()
+	if out, err := exec.Command("git", "init", "-q", "--bare", dir).CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	t.Chdir(dir)
+	errb.Reset()
+	if code := preReceive(strings.NewReader(z+" "+a+" refs/for/main\n"), &errb); code != 1 {
+		t.Fatalf("refs/for without procReceiveRefs must be rejected: %d", code)
+	}
+	exec.Command("git", "config", "receive.procReceiveRefs", "refs/for").Run()
+	if code := preReceive(strings.NewReader(z+" "+a+" refs/for/main\n"), &errb); code != 0 {
+		t.Fatalf("refs/for with procReceiveRefs: %d", code)
+	}
+}
+
+// Anonymous pushers (no GITPIT_USER_ID) are rejected per ref over the real pkt-line protocol; M10b relaxes authorizeRefsFor.
+func TestProcReceiveAnonymousRejected(t *testing.T) {
+	z, a := strings.Repeat("0", 40), strings.Repeat("a", 40)
+	in := pkt("version=1\x00push-options") + "0000" + pkt(z+" "+a+" refs/for/main") + "0000" + pkt("topic=x") + "0000"
+	var out, errb bytes.Buffer
+	if code := Run([]string{"proc-receive"}, strings.NewReader(in), &out, &errb, func(string) string { return "" }); code != 0 {
+		t.Fatalf("exit %d: %s", code, errb.String())
+	}
+	want := pkt("version=1\x00push-options") + "0000" + pkt("ng refs/for/main anonymous merge requests are not enabled; authenticate with a personal access token or SSH key") + "0000"
+	if out.String() != want {
+		t.Fatalf("reply:\n%q\nwant\n%q", out.String(), want)
+	}
+	if ok, _ := authorizeRefsFor(func(k string) string { return map[string]string{"GITPIT_USER_ID": "7"}[k] }); !ok {
+		t.Fatal("logged-in pusher must be allowed")
 	}
 }

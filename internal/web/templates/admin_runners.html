@@ -1,0 +1,14 @@
+{{define "content"}}<h1>Runners</h1>
+<table><tr><th>Name</th><th>Scope</th><th>Executors</th><th>Tags</th><th>Version</th><th>Last seen</th><th></th></tr>
+{{range .Data.Runners}}<tr><td>{{.Name}}</td><td>{{.Scope}}</td><td>{{join .Executors ", "}}</td><td>{{join .Tags ", "}}</td><td>{{.Version}}</td><td>{{with .LastSeen}}{{.Format "2006-01-02 15:04:05"}}{{else}}never{{end}}</td>
+<td><form method="post" action="/admin/runners/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Delete</button></form></td></tr>
+{{else}}<tr><td colspan="7" class="muted">No runners.</td></tr>{{end}}</table>
+<h2>Instance registration tokens</h2>
+{{if .Data.Secret}}<pre class="secret">gitpit-runner --url {{.Data.BaseURL}} --registration-token {{.Data.Secret}}</pre>{{end}}
+<table>{{range .Data.Tokens}}<tr><td>Token #{{.ID}}</td><td>created {{.CreatedAt.Format "2006-01-02 15:04"}}</td>
+<td><form method="post" action="/admin/runners/tokens/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Revoke</button></form></td></tr>
+{{else}}<tr><td class="muted">No registration tokens.</td></tr>{{end}}</table>
+<form method="post" action="/admin/runners/tokens" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Create registration token</button></form>
+<h2>VM base images</h2>
+<table><tr><th>Image (use as <code>image:</code> with <code>executor: vm</code>)</th><th>Size</th></tr>
+{{range .Data.Images}}<tr><td>{{.Name}}</td><td>{{.Size}} bytes</td></tr>{{else}}<tr><td colspan="2" class="muted">No <code>*.qcow2</code> images in <code>vm/images</code>. See <code>docs/VM-IMAGES.md</code> for how to download Ubuntu or Debian cloud images.</td></tr>{{end}}</table>{{end}}

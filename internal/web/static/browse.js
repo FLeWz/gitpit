@@ -20,3 +20,23 @@ document.querySelectorAll('td.ln a[data-l]').forEach(a => a.addEventListener('cl
 }));
 addEventListener('hashchange', mark);
 mark();
+// code navigation panel: click a known symbol, load /codenav fragment (no inline scripts, CSP)
+(() => {
+  const wrap = document.querySelector('.codewrap[data-nav]');
+  const panel = document.getElementById('codenav');
+  if (!wrap || !panel) return;
+  const load = async url => { panel.hidden = false; panel.innerHTML = '<p class="muted">Loading…</p>'; panel.innerHTML = await (await fetch(url)).text(); };
+  wrap.addEventListener('click', e => {
+    const a = e.target.closest('a.sym');
+    if (!a) return;
+    e.preventDefault();
+    const row = a.closest('tr[id]');
+    const q = new URLSearchParams({ref: wrap.dataset.ref, name: a.dataset.sym, path: wrap.dataset.path, line: row ? row.id.slice(1) : ''});
+    load(wrap.dataset.nav + '?' + q);
+  });
+  panel.addEventListener('click', e => {
+    const m = e.target.closest('a[data-more]');
+    if (m) { e.preventDefault(); load(m.href); }
+    if (e.target.closest('a[data-close]')) { e.preventDefault(); panel.hidden = true; }
+  });
+})();

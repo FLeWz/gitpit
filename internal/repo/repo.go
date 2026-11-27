@@ -30,6 +30,8 @@ type Repo struct {
 	MRMergeStrategy        string // "merge" | "squash" | "rebase"
 	CreatedAt, UpdatedAt   time.Time
 	PushedAt               *time.Time
+	ImportStatus           string // none|pending|running|done|failed ("" = none)
+	ImportError            string
 
 	CollabUserID int64  // the viewer the next two fields were loaded for (0 = anonymous)
 	CollabLevel  string // viewer's collaborator level, "" if none
@@ -37,6 +39,11 @@ type Repo struct {
 }
 
 func (r *Repo) Public() bool { return r.Visibility == "public" }
+
+// Importing is true while the bare repo is not usable: queued, running or failed import.
+func (r *Repo) Importing() bool {
+	return r.ImportStatus == "pending" || r.ImportStatus == "running" || r.ImportStatus == "failed"
+}
 
 type Action int
 
@@ -76,7 +83,7 @@ func Can(u *user.User, r *Repo, a Action) bool {
 	case Read:
 		return rank >= 1
 	case Write:
-		return rank >= 2 && !r.Archived
+		return rank >= 2 && !r.Archived && !r.Importing()
 	case Admin:
 		return rank >= 3
 	case Owner:

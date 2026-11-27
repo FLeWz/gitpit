@@ -173,7 +173,7 @@ func (s *Server) handle(sess gssh.Session) {
 	cmd.Env = []string{"GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
 		"GITPIT_REPO_ID=" + strconv.FormatInt(rp.ID, 10), "GITPIT_VIA=ssh",
 		"GITPIT_USER_ID=" + strconv.FormatInt(u.ID, 10), "GITPIT_USERNAME=" + u.Username}
-	for _, k := range []string{"PATH", "HOME", "GITPIT_DATABASE_URL", "GITPIT_BIN"} {
+	for _, k := range []string{"PATH", "HOME", "GITPIT_DATABASE_URL", "GITPIT_BASE_URL", "GITPIT_BIN"} {
 		if v := os.Getenv(k); v != "" {
 			cmd.Env = append(cmd.Env, k+"="+v)
 		}

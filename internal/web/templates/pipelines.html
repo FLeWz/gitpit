@@ -1,0 +1,10 @@
+{{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<div class="filters"><span class="muted">{{.Data.Total}} pipelines</span>{{if .Data.CanRun}}<a href="/{{$r.Owner}}/{{$r.Name}}/pipelines/new"><button type="button">Run pipeline</button></a>{{end}}
+<a href="/{{$r.Owner}}/{{$r.Name}}/ci/lint">CI lint</a></div>
+<table><tr><th>Status</th><th>Pipeline</th><th>Ref</th><th>Commit</th><th>Source</th><th>Created</th></tr>
+{{range .Data.Pipelines}}<tr><td><span class="badge st-{{.Status}}">{{.Status}}</span></td>
+<td><a href="/{{$r.Owner}}/{{$r.Name}}/pipelines/{{.ID}}">#{{.ID}}</a></td>
+<td>{{.Ref}}</td><td><a href="/{{$r.Owner}}/{{$r.Name}}/commit/{{.SHA}}"><code>{{printf "%.8s" .SHA}}</code></a></td>
+<td>{{.Source}}{{if .CreatorName}} · {{.CreatorName}}{{end}}</td><td>{{.CreatedAt.Format "2006-01-02 15:04"}}</td></tr>
+{{else}}<tr><td colspan="6" class="muted">No pipelines yet.</td></tr>{{end}}</table>
+<p class="pager">{{if gt .Data.Page 1}}<a href="{{.Data.PrevURL}}">← Newer</a>{{end}}{{if .Data.HasNext}}<a href="{{.Data.NextURL}}">Older →</a>{{end}}</p>{{end}}

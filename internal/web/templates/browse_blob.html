@@ -4,5 +4,6 @@
 <div class="bar muted">{{.Data.Size}} bytes · <a href="{{.Data.RawURL}}">Raw</a> · <a href="{{.Data.BlameURL}}">Blame</a></div>
 {{if .Data.Image}}<img class="preview" src="{{.Data.RawURL}}" alt="">
 {{else if .Data.NoView}}<div class="card">Binary or large file not shown. <a href="{{.Data.RawURL}}">View raw</a></div>
-{{else}}<div class="codewrap"><table class="blob chroma"><tbody>{{range .Data.Lines}}<tr id="L{{.N}}"><td class="ln"><a href="#L{{.N}}" data-l="{{.N}}">{{.N}}</a></td><td class="lc">{{.HTML}}</td></tr>{{end}}</tbody></table></div>
+{{else}}{{if eq .Data.NavStatus "queued" "indexing"}}<div class="bar muted">Code navigation: indexing…</div>{{end}}
+<div class="codewrap" data-nav="{{.Data.NavURL}}" data-ref="{{.Data.Ref}}" data-path="{{.Data.NavPath}}"><aside id="codenav" class="card" hidden></aside><table class="blob chroma"><tbody>{{range .Data.Lines}}<tr id="L{{.N}}"><td class="ln"><a href="#L{{.N}}" data-l="{{.N}}">{{.N}}</a></td><td class="lc">{{.HTML}}</td></tr>{{end}}</tbody></table></div>
 <script src="/static/browse.js" defer></script>{{end}}{{end}}

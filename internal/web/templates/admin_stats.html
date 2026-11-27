@@ -1,0 +1,13 @@
+{{define "content"}}<h1>System stats</h1>
+<table>
+<tr><th>Uptime</th><td>{{.Data.Uptime}}</td></tr>
+<tr><th>Goroutines</th><td>{{.Data.Goroutines}}</td></tr>
+<tr><th>Heap in use</th><td>{{.Data.Heap}} bytes</td></tr>
+<tr><th>Memory from OS</th><td>{{.Data.Sys}} bytes</td></tr>
+<tr><th>RSS</th><td>{{if .Data.RSS}}{{.Data.RSS}} bytes{{else}}n/a{{end}}</td></tr>
+<tr><th>Database size</th><td>{{.Data.DBSize}} bytes</td></tr>
+<tr><th>Pending jobs</th><td>{{.Data.Pending}}</td></tr>
+<tr><th>Runners online</th><td>{{.Data.Online}}</td></tr>
+<tr><th>Go</th><td>{{.Data.GoVersion}}</td></tr>
+<tr><th>Git</th><td>{{.Data.Git}}</td></tr></table>
+<h2>Rows</h2><table>{{range .Data.Tables}}<tr><th>{{.Name}}</th><td>{{.Rows}}</td></tr>{{end}}</table>{{end}}

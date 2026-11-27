@@ -15,6 +15,8 @@ import (
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/alecthomas/chroma/v2/styles"
+
+	"gitpit/internal/codenav"
 )
 
 var imageTypes = map[string]string{".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
@@ -116,7 +118,18 @@ func (b *bctx) blob(w http.ResponseWriter, r *http.Request) {
 			N    int
 			HTML template.HTML
 		}
-		rendered := renderBlob(lines, lexerFor(b.path), nil) // nil: code nav fills the symbol set later
+		d["NavStatus"] = ""
+		var symbols map[string]bool // names with a definition in this repo+commit; nil until indexed
+		if codenav.Detect(b.path) != "" {
+			if sha, err := b.g.ResolveRef(r.Context(), b.ref); err == nil {
+				st, _ := b.s.Codenav.Ensure(r.Context(), b.rp.ID, sha)
+				if d["NavStatus"] = st; st == "done" {
+					symbols, _ = b.s.Codenav.KnownSymbols(r.Context(), b.rp.ID, sha, b.path)
+				}
+			}
+		}
+		d["NavURL"], d["NavPath"] = b.base+"/codenav", b.path
+		rendered := renderBlob(lines, lexerFor(b.path), symbols)
 		ls := make([]line, len(lines))
 		for i := range lines {
 			ls[i] = line{i + 1, rendered[i]}

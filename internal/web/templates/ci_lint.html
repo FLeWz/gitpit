@@ -1,0 +1,7 @@
+{{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<h2>CI lint</h2>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/ci/lint" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>{{.Data.File}}<textarea name="text" rows="16" spellcheck="false">{{.Data.Text}}</textarea></label>
+<button name="source" value="text">Lint this text</button> <button name="source" value="repo">Lint {{.Data.File}} from the default branch</button></form>
+{{if .Data.Ran}}{{if .Data.Errors}}<div class="flash error"><strong>{{len .Data.Errors}} error(s)</strong><ul>{{range .Data.Errors}}<li>{{.}}</li>{{end}}</ul></div>
+{{else}}<div class="flash ok">Valid configuration.</div>{{end}}{{end}}{{end}}

@@ -146,7 +146,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Args:       []string{"http-backend"},
 		Root:       "/" + parts[0] + "/" + parts[1],
 		Env:        env,
-		InheritEnv: []string{"GITPIT_DATABASE_URL", "GITPIT_BIN", "HOME"},
+		InheritEnv: []string{"GITPIT_DATABASE_URL", "GITPIT_BASE_URL", "GITPIT_BIN", "HOME"},
 		Stderr:     slogWriter{},
 	}).ServeHTTP(w, r)
 }

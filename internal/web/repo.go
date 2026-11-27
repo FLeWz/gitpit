@@ -72,6 +72,10 @@ func (s *Server) dispatch(w http.ResponseWriter, r *http.Request) {
 	if len(segs) == 3 {
 		rest += segs[2]
 	}
+	if rp.Importing() && !strings.HasPrefix(rest, "/settings") { // bare repo not usable yet
+		s.Render(w, r, 200, "repo_import", Page{Title: rp.Name, Data: map[string]any{"Repo": rp}})
+		return
+	}
 	r2 := r.WithContext(context.WithValue(r.Context(), repoKey{}, rp))
 	u := *r.URL
 	u.Path, u.RawPath = rest, ""

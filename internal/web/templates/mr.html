@@ -1,0 +1,38 @@
+{{define "content"}}{{$r := .Data.Repo}}{{$m := .Data.MR}}{{$base := .Data.Base}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<h2>{{$m.Title}} <span class="muted">!{{$m.IID}}</span> <span class="badge">{{$m.State}}</span>{{if .Data.Anon}} <span class="badge">anonymous</span>{{end}}</h2>
+<p class="muted">{{$m.Author}} wants to merge {{if $m.SourceBranch}}<code>{{$m.SourceBranch}}</code>{{else}}a push{{end}} into <code>{{$m.TargetBranch}}</code> · head <code>{{printf "%.8s" $m.HeadSHA}}</code>{{if and .Data.Anon .Data.IsAdmin $m.AnonEmail}} · {{$m.AnonEmail}}{{end}}</p>
+{{if not $r.MergeRequestsEnabled}}<p class="flash error">Merge requests are turned off for this repository: read-only.</p>{{end}}
+<div class="tabs"><a href="{{$base}}"{{if not .Data.Tab}} class="active"{{end}}>Conversation ({{$m.Comments}})</a><a href="{{$base}}?tab=commits"{{if eq .Data.Tab "commits"}} class="active"{{end}}>Commits</a><a href="{{$base}}?tab=files"{{if eq .Data.Tab "files"}} class="active"{{end}}>Files changed</a></div>
+{{if eq .Data.Tab "commits"}}
+<ul class="repos">{{range .Data.Commits}}<li><a href="/{{$r.Owner}}/{{$r.Name}}/commit/{{.SHA}}">{{.Subject}}</a> <span class="muted">{{.Author}} · {{.Date.Format "2006-01-02 15:04"}} · <code>{{printf "%.8s" .SHA}}</code></span></li>{{else}}<li class="muted">No commits.</li>{{end}}</ul>
+{{if .Data.CommitsCapped}}<p class="muted">Only the newest 250 commits are shown.</p>{{end}}
+{{else if eq .Data.Tab "files"}}
+<div class="muted">{{len .Data.Files}} file(s) changed</div>
+{{range .Data.Files}}<div class="card diff"><div class="diffhead"><strong>{{if .OldPath}}{{if ne .OldPath .NewPath}}{{.OldPath}} → {{end}}{{end}}{{.NewPath}}</strong> <span class="badge">{{.Status}}</span> <span class="add">+{{.Additions}}</span> <span class="del">-{{.Deletions}}</span></div>
+{{if .Binary}}<p class="muted">Binary file not shown.</p>{{else}}<table class="d">
+{{range .HunkViews}}<tr class="hunk"><td colspan="3">{{.Header}}</td></tr>{{range .Lines}}<tr class="{{if eq .Kind 43}}add{{else if eq .Kind 45}}del{{end}}"><td class="ln">{{if .Old}}{{.Old}}{{end}}</td><td class="ln">{{if .New}}{{.New}}{{end}}</td><td class="t">{{if $.Data.CanComment}}<button type="button" class="cmt" data-path="{{.Path}}" data-line="{{.N}}" data-side="{{.Side}}" title="Comment on this line">+</button>{{end}}{{printf "%c" .Kind}}{{.Text}}</td></tr>
+{{range .Comments}}<tr class="cm"><td colspan="3"><div class="card md"><span class="muted">{{.Author}} · {{.CreatedAt.Format "2006-01-02 15:04"}}</span>{{.HTML}}</div></td></tr>{{end}}{{end}}{{end}}
+</table>{{if .Collapsed}}<p class="muted">Diff truncated: only the first {{$.Data.MaxLines}} lines are shown.</p>{{end}}{{end}}</div>
+{{else}}<p class="muted">No changes.</p>{{end}}
+{{if .Data.CanComment}}<template id="inline-form"><form method="post" action="{{$base}}/comments" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="tab" value="files"><input type="hidden" name="path"><input type="hidden" name="line"><input type="hidden" name="side">
+<textarea name="body" rows="4" required placeholder="Leave a comment (markdown)"></textarea><button>Comment</button></form></template><script src="/static/mr.js" defer></script>{{end}}
+{{else}}
+{{if $m.Description}}<div class="card md">{{.Data.HTML}}</div>{{end}}
+{{if .Data.Pipeline}}<p>Pipeline <a class="badge st-{{.Data.Pipeline.Status}}" href="/{{$r.Owner}}/{{$r.Name}}/pipelines/{{.Data.Pipeline.ID}}">{{.Data.Pipeline.Status}}</a> for <code>{{printf "%.8s" .Data.Pipeline.SHA}}</code></p>{{end}}
+{{if eq $m.State "open"}}<div class="card"><p>Approvals: <strong>{{len .Data.Approvers}}</strong>{{range .Data.Approvers}} <span class="badge">{{.}}</span>{{end}}</p>
+{{if .Data.CanApprove}}<form method="post" action="{{$base}}/approve" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Approve</button></form>
+<form method="post" action="{{$base}}/approve" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="op" value="withdraw"><button class="danger">Withdraw approval</button></form>{{end}}
+{{if .Data.TargetGone}}<p class="flash error">The target branch no longer exists.</p>
+{{else if .Data.Conflicts}}<p class="flash error">This merge request has conflicts with <code>{{$m.TargetBranch}}</code> in: {{range .Data.Conflicts}}<code>{{.}}</code> {{end}}</p>
+{{else}}<p class="muted">No conflicts with <code>{{$m.TargetBranch}}</code>.</p>{{end}}
+{{if .Data.CanWrite}}<form method="post" action="{{$base}}/merge" class="filters"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<select name="strategy" aria-label="Merge strategy"><option value="merge"{{if eq .Data.Strategy "merge"}} selected{{end}}>Merge commit</option><option value="squash"{{if eq .Data.Strategy "squash"}} selected{{end}}>Squash</option><option value="rebase"{{if eq .Data.Strategy "rebase"}} selected{{end}}>Rebase</option></select>
+{{if .Data.CanDeleteSource}}<label class="check"><input type="checkbox" name="delete_source" value="1"> Delete source branch</label>{{end}}
+<button{{if or .Data.Conflicts .Data.TargetGone}} disabled{{end}}>Merge</button></form>{{end}}</div>
+{{else if eq $m.State "merged"}}<p class="flash ok">Merged by {{$m.MergedBy}} {{if $m.MergedAt}}{{$m.MergedAt.Format "2006-01-02 15:04"}}{{end}} as <a href="/{{$r.Owner}}/{{$r.Name}}/commit/{{$m.MergeSHA}}"><code>{{printf "%.8s" $m.MergeSHA}}</code></a>{{if .Data.Approvers}} · approved by {{range .Data.Approvers}}{{.}} {{end}}{{end}}</p>{{end}}
+{{range .Data.Comments}}{{if eq .Kind "comment"}}<div class="card" id="c{{.ID}}"><div class="muted">{{.Author}} commented {{.CreatedAt.Format "2006-01-02 15:04"}}{{if .Path}} on <code>{{.Path}}:{{.Line}}</code>{{end}}</div><div class="md">{{.HTML}}</div></div>
+{{else}}<p class="muted">{{.Author}} {{if eq .Kind "closed"}}closed this{{else if eq .Kind "reopened"}}reopened this{{else if eq .Kind "merged"}}merged this ({{.Body}}) as <code>{{printf "%.8s" .CommitSHA}}</code>{{else}}pushed a new head <code>{{.Body}}</code>{{end}} · {{.CreatedAt.Format "2006-01-02 15:04"}}</p>{{end}}{{end}}
+{{if .Data.CanComment}}<form method="post" action="{{$base}}/comments" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Comment (markdown)<textarea name="body" rows="5" required></textarea></label><button>Comment</button></form>
+{{if .Data.CanClose}}<form method="post" action="{{$base}}/state" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}">{{if eq $m.State "open"}}<input type="hidden" name="state" value="closed"><button class="danger">Close merge request</button>{{else if eq $m.State "closed"}}<input type="hidden" name="state" value="open"><button>Reopen</button>{{end}}</form>{{end}}
+{{else if not .User}}<p class="muted"><a href="/login">Sign in</a> to comment.</p>{{end}}
+{{end}}{{end}}

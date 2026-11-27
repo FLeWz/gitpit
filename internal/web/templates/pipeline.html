@@ -1,0 +1,11 @@
+{{define "content"}}{{$r := .Data.Repo}}{{$p := .Data.P}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<h2>Pipeline #{{$p.ID}} <span class="badge st-{{$p.Status}}">{{$p.Status}}</span></h2>
+<p class="muted">{{$p.Source}} on <code>{{.Data.Short}}</code> · commit <a href="/{{$r.Owner}}/{{$r.Name}}/commit/{{$p.SHA}}"><code>{{.Data.ShortSHA}}</code></a>{{if $p.CreatorName}} · by {{$p.CreatorName}}{{end}} · {{$p.CreatedAt.Format "2006-01-02 15:04"}}{{if $p.Untrusted}} · <span class="badge">untrusted: no secret variables</span>{{end}}</p>
+{{if $p.Error}}<div class="flash error">{{$p.Error}}</div>{{end}}
+<div class="bar">{{if .Data.CanRetry}}<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/pipelines/{{$p.ID}}/retry" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Retry failed</button></form>{{end}}
+{{if .Data.CanCancel}}<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/pipelines/{{$p.ID}}/cancel" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="danger">Cancel pipeline</button></form>{{end}}</div>
+<div class="stages">{{range .Data.Stages}}<div class="stage"><h3>{{.Name}}</h3>
+{{range .Jobs}}<div class="card jobc"><a href="/{{$r.Owner}}/{{$r.Name}}/jobs/{{.ID}}"><span class="badge st-{{.Status}}">{{.Status}}</span> <strong>{{.Name}}</strong></a>{{if .AllowFailure}} <span class="muted">(may fail)</span>{{end}}
+{{if .Needs}}<div class="muted">needs: {{join .Needs ", "}}</div>{{end}}
+{{if and $.Data.CanWrite (eq .Status "manual")}}<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/jobs/{{.ID}}/play" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button>Play</button></form>{{end}}</div>
+{{end}}</div>{{else}}<p class="muted">No jobs.</p>{{end}}</div>{{end}}

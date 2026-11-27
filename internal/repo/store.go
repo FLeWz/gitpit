@@ -37,7 +37,7 @@ func (s *Store) Git(r *Repo) git.Repo { return git.Repo{Dir: s.Dir(r)} }
 
 const cols = `r.id, r.owner_id, o.username, r.name, r.description, r.visibility, r.default_branch, r.archived,
 	r.merge_requests_enabled, r.issues_enabled, r.anonymous_merge_requests, r.mr_merge_strategy,
-	r.created_at, r.updated_at, r.pushed_at, COALESCE(c.level, ''),
+	r.created_at, r.updated_at, r.pushed_at, r.import_status, r.import_error, COALESCE(c.level, ''),
 	COALESCE((SELECT value='true' FROM settings WHERE key='allow_anonymous_read'), false)`
 
 // from joins the owner and the viewer's collaborator row; $1 is the viewer id (0 = anonymous).
@@ -48,7 +48,7 @@ func scan(row pgx.Row, viewer int64) (*Repo, error) {
 	r := &Repo{CollabUserID: viewer}
 	err := row.Scan(&r.ID, &r.OwnerID, &r.Owner, &r.Name, &r.Description, &r.Visibility, &r.DefaultBranch, &r.Archived,
 		&r.MergeRequestsEnabled, &r.IssuesEnabled, &r.AnonymousMergeRequests, &r.MRMergeStrategy,
-		&r.CreatedAt, &r.UpdatedAt, &r.PushedAt, &r.CollabLevel, &r.AnonRead)
+		&r.CreatedAt, &r.UpdatedAt, &r.PushedAt, &r.ImportStatus, &r.ImportError, &r.CollabLevel, &r.AnonRead)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -67,6 +67,11 @@ func viewerID(u *user.User) int64 {
 func (s *Store) Get(ctx context.Context, viewer *user.User, owner, name string) (*Repo, error) {
 	return scan(s.DB.QueryRow(ctx, `SELECT `+cols+from+`
 		WHERE lower(o.username)=lower($2) AND lower(r.name)=lower($3)`, viewerID(viewer), owner, name), viewerID(viewer))
+}
+
+// GetByID is Get for a repo id (the hooks only know GITPIT_REPO_ID). Does NOT check access.
+func (s *Store) GetByID(ctx context.Context, viewer *user.User, id int64) (*Repo, error) {
+	return scan(s.DB.QueryRow(ctx, `SELECT `+cols+from+` WHERE r.id=$2`, viewerID(viewer), id), viewerID(viewer))
 }
 
 type ListOpts struct {
@@ -176,11 +181,11 @@ func (s *Store) Create(ctx context.Context, owner *user.User, name string, o Cre
 	return r, nil
 }
 
-// hookScript execs `gitpit hook <name>`. A missing binary (tests, dev) is a no-op.
-// TODO(milestone 10): pre-receive/proc-receive enforce rules; stop tolerating a missing binary then.
+// hookScript execs `gitpit hook <name>`. A missing binary (tests, dev) is a no-op, except for
+// proc-receive, which must not silently accept a refs/for push it cannot turn into a merge request.
 const hookScript = `#!/bin/sh
 bin="${GITPIT_BIN:-gitpit}"
-command -v "$bin" >/dev/null 2>&1 || exit 0
+command -v "$bin" >/dev/null 2>&1 || { %s; }
 exec "$bin" hook %s
 `
 
@@ -192,15 +197,8 @@ func (s *Store) initDisk(ctx context.Context, r *Repo, owner *user.User, o Creat
 	if err := s.Git(r).Init(ctx, true, r.DefaultBranch); err != nil {
 		return err
 	}
-	for _, kv := range [][2]string{{"receive.procReceiveRefs", "refs/for"}, {"receive.advertisePushOptions", "true"}} {
-		if _, err := gitRun(ctx, dir, nil, nil, "config", kv[0], kv[1]); err != nil {
-			return err
-		}
-	}
-	for _, h := range hookNames {
-		if err := os.WriteFile(filepath.Join(dir, "hooks", h), fmt.Appendf(nil, hookScript, h), 0o755); err != nil {
-			return err
-		}
+	if err := installHooks(ctx, dir); err != nil {
+		return err
 	}
 	files := map[string]string{}
 	if o.Readme {
@@ -216,6 +214,58 @@ func (s *Store) initDisk(ctx context.Context, r *Repo, owner *user.User, o Creat
 		return nil
 	}
 	return s.initialCommit(ctx, dir, r.DefaultBranch, owner, files)
+}
+
+// installHooks sets the receive config and writes the hook scripts (shared by create and import).
+func installHooks(ctx context.Context, dir string) error {
+	if err := writeHooks(ctx, dir); err != nil {
+		return err
+	}
+	return nil
+}
+
+// writeHooks (re)writes the hook scripts and the receive config of the bare repo at dir; idempotent.
+func writeHooks(ctx context.Context, dir string) error {
+	for _, kv := range [][2]string{{"receive.procReceiveRefs", "refs/for"}, {"receive.advertisePushOptions", "true"}} {
+		if _, err := gitRun(ctx, dir, nil, nil, "config", kv[0], kv[1]); err != nil {
+			return err
+		}
+	}
+	for _, h := range hookNames {
+		missing := "exit 0"
+		if h == "proc-receive" {
+			missing = `echo "gitpit: hook binary not found" >&2; exit 1`
+		}
+		if err := os.WriteFile(filepath.Join(dir, "hooks", h), fmt.Appendf(nil, hookScript, missing, h), 0o755); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// EnsureHooks refreshes hooks and receive config of every repo (run at startup: repos created by
+// older versions get the new scripts). Repos whose directory is missing are skipped.
+func (s *Store) EnsureHooks(ctx context.Context) error {
+	rows, err := s.DB.Query(ctx, `SELECT o.username, r.name FROM repos r JOIN users o ON o.id=r.owner_id`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var errs []error
+	for rows.Next() {
+		var r Repo
+		if err := rows.Scan(&r.Owner, &r.Name); err != nil {
+			return err
+		}
+		dir := s.Dir(&r)
+		if _, err := os.Stat(dir); err != nil {
+			continue
+		}
+		if err := writeHooks(ctx, dir); err != nil {
+			errs = append(errs, fmt.Errorf("%s/%s: %w", r.Owner, r.Name, err))
+		}
+	}
+	return errors.Join(append(errs, rows.Err())...)
 }
 
 // initialCommit writes files as a root commit with plumbing (no worktree needed).

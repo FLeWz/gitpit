@@ -43,7 +43,7 @@ table.blob{margin:0;border:1px solid var(--border);border-radius:6px;font:12px/2
 table.blob td{border:0;padding:0 8px}table.blob td.ln{width:1%;text-align:right;user-select:none;white-space:nowrap}
 table.blob td.ln a{color:var(--muted)}table.blob td.lc{white-space:pre;tab-size:4}
 table.blob tr.hl td{background:rgba(255,212,0,.2)}
-.codewrap{overflow-x:auto}.sym{cursor:pointer}.sym:hover{text-decoration:underline}
+.codewrap{overflow-x:auto;position:relative}#codenav{position:fixed;right:16px;top:80px;width:380px;max-height:70vh;overflow:auto;z-index:5;box-shadow:0 4px 16px #0004}.cn-file{margin:6px 0}.rsearch{display:inline;float:right}.rsearch input{font-size:13px}mark{background:#fd3}.sym{cursor:pointer}.sym:hover{text-decoration:underline}
 table.blame td{padding:0 8px;font:12px/20px ui-monospace,monospace;border:0;vertical-align:top}table.blame td.t{white-space:pre}table.blame tr.first td{border-top:1px solid var(--border)}
 table.d{margin:0;font:12px/18px ui-monospace,monospace}table.d td{border:0;padding:0 6px;white-space:pre-wrap;word-break:break-all}
 table.d td.ln{color:var(--muted);text-align:right;width:1%;user-select:none}
@@ -54,3 +54,13 @@ img.preview{max-width:100%;border:1px solid var(--border)}
 .label{display:inline-block;padding:0 8px;border-radius:2em;color:#fff;font-size:12px;font-weight:500;text-shadow:0 0 2px rgba(0,0,0,.5)}
 .tabs a.active{font-weight:600}.md img{max-width:100%}
 textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px}
+/* ci */
+.st-success{color:var(--ok);border-color:var(--ok)}.st-failed{color:var(--danger);border-color:var(--danger)}.st-running,.st-pending{color:#bf8700;border-color:#bf8700}.st-canceled,.st-skipped,.st-manual,.st-created{color:var(--muted)}
+.stages{display:flex;gap:16px;align-items:flex-start;overflow-x:auto}.stage{min-width:220px}.jobc{padding:8px 12px;margin-bottom:8px}
+.joblog{background:#0d1117;color:#e6edf3;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;padding:12px;border-radius:6px;overflow-x:auto}
+.joblog .l{white-space:pre-wrap;word-break:break-all;min-height:1.5em}.joblog summary{cursor:pointer;color:#8b949e}.joblog details{margin:0}
+.ab{font-weight:700}.a30{color:#6e7681}.a31,.a91{color:#ff7b72}.a32,.a92{color:#3fb950}.a33,.a93{color:#d29922}.a34,.a94{color:#79c0ff}.a35,.a95{color:#d2a8ff}.a36,.a96{color:#56d4dd}.a37,.a97{color:#e6edf3}.a90{color:#8b949e}
+
+/* merge requests */
+button.cmt{padding:0 5px;margin-right:6px;font-size:11px;line-height:16px;opacity:.4}tr:hover button.cmt{opacity:1}
+table.d tr.cm td{white-space:normal;word-break:normal;font:14px/1.5 -apple-system,sans-serif}

@@ -70,10 +70,17 @@ func run(cfg *config.Config) error {
 	web := web.NewServer(pool, web.Options{BaseURL: cfg.BaseURL, Setup: setup, Secret: secret,
 		DataDir: cfg.DataDir, SSHHost: cfg.SSHHost, SSHPort: cfg.SSHPortPublic})
 
+	if err := web.Repos.RecoverImports(ctx); err != nil {
+		return fmt.Errorf("recover imports: %w", err)
+	}
+	if err := web.Repos.EnsureHooks(ctx); err != nil {
+		slog.Warn("refresh repo hooks", "err", err)
+	}
 	web.CI = ci.NewStore(pool, web.Repos, secret, cfg.BaseURL)
 	capi := &api.API{CI: web.CI}
 	capi.Routes(web.Mux)
 	go web.CI.Run(ctx)                    // LISTEN loop, pipeline triggers, scheduler, retention cleanup
+	go web.Codenav.Run(ctx)               // symbol indexer (1 low-priority worker)
 	go startBuiltinRunner(ctx, cfg, capi) // executor probes may take a few seconds
 
 	srv := &http.Server{
