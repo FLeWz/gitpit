@@ -1,0 +1,12 @@
+{{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<form method="get" action="/{{$r.Owner}}/{{$r.Name}}/merge_requests/new" class="card filters">
+<label>Source branch <select name="source"><option value="">choose…</option>{{range .Data.Branches}}<option{{if eq . $.Data.Source}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>Target branch <select name="target">{{range .Data.Branches}}<option{{if eq . $.Data.Target}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+<button>Compare</button></form>
+{{if .Data.Commits}}<p class="muted">{{len .Data.Commits}} commit(s){{if .Data.Files}}, {{.Data.Files}} file(s) changed{{end}} · {{.Data.Source}} → {{.Data.Target}}</p>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/merge_requests" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<input type="hidden" name="source" value="{{.Data.Source}}"><input type="hidden" name="target" value="{{.Data.Target}}">
+<label>Title<input name="title" value="{{.Data.Title}}" required maxlength="256"></label>
+<label>Description (markdown)<textarea name="body" rows="8">{{.Data.Body}}</textarea></label>
+<button>Create merge request</button></form>
+{{else if .Data.Source}}<p class="muted">Nothing to compare: pick two different branches where the source has new commits.</p>{{end}}{{end}}

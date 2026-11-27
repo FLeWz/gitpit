@@ -1,0 +1,13 @@
+{{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<div class="filters"><form method="get" class="filters">
+<input type="hidden" name="state" value="{{.Data.State}}">
+<input name="q" value="{{.Data.Filter.Query}}" placeholder="Search merge requests">
+<input name="author" value="{{.Data.Filter.Author}}" placeholder="Author">
+<button>Filter</button></form>
+{{if .Data.CanCreate}}<a href="/{{$r.Owner}}/{{$r.Name}}/merge_requests/new"><button type="button">New merge request</button></a>{{end}}</div>
+{{if not $r.MergeRequestsEnabled}}<p class="flash error">Merge requests are turned off for this repository. Existing ones are read-only.</p>{{end}}
+<div class="tabs"><a href="{{.Data.OpenURL}}"{{if eq .Data.State "open"}} class="active"{{end}}>{{.Data.Res.Open}} Open</a><a href="{{.Data.MergedURL}}"{{if eq .Data.State "merged"}} class="active"{{end}}>{{.Data.Res.Merged}} Merged</a><a href="{{.Data.ClosedURL}}"{{if eq .Data.State "closed"}} class="active"{{end}}>{{.Data.Res.Closed}} Closed</a></div>
+<ul class="repos">{{range .Data.Res.MRs}}<li><a href="/{{$r.Owner}}/{{$r.Name}}/merge_requests/{{.IID}}"><strong>{{.Title}}</strong></a>
+<div class="muted">!{{.IID}} opened {{.CreatedAt.Format "2006-01-02"}} by {{.Author}}{{if .Anonymous}} <span class="badge">anonymous</span>{{end}} · {{if .SourceBranch}}{{.SourceBranch}}{{else}}push{{end}} → {{.TargetBranch}}{{if .Approvals}} · {{.Approvals}} approval(s){{end}}{{if .Comments}} · {{.Comments}} comments{{end}}</div></li>
+{{else}}<li class="muted">No merge requests found.</li>{{end}}</ul>
+<p>{{if gt .Data.Res.Page 1}}<a href="{{.Data.PrevURL}}">← Newer</a> {{end}}{{if .Data.Res.HasNext}}<a href="{{.Data.NextURL}}">Older →</a>{{end}}</p>{{end}}
