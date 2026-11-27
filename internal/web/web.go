@@ -8,8 +8,8 @@ import (
 	"html/template"
 	"io/fs"
 	"log/slog"
-	"net"
 	"net/http"
+	"net/netip"
 	"path"
 	"strings"
 	"time"
@@ -19,6 +19,7 @@ import (
 	"gitpit/internal/auth"
 	"gitpit/internal/ci"
 	"gitpit/internal/codenav"
+	"gitpit/internal/config"
 	"gitpit/internal/githttp"
 	"gitpit/internal/repo"
 	"gitpit/internal/user"
@@ -34,6 +35,10 @@ type Options struct {
 	DataDir string      // GITPIT_DATA_DIR; bare repos live in DataDir/repos
 	SSHHost string      // shown in SSH clone URLs
 	SSHPort string
+
+	ImportAllowPrivate bool // GITPIT_IMPORT_ALLOW_PRIVATE
+
+	TrustedProxies []netip.Prefix // GITPIT_TRUSTED_PROXIES
 }
 
 // Server is the root of the web app. Later milestones register routes on Mux
@@ -67,12 +72,13 @@ type Page struct {
 func NewServer(pool *pgxpool.Pool, o Options) *Server {
 	s := &Server{Pool: pool, Mux: http.NewServeMux(), Opts: o, pages: map[string]*template.Template{},
 		limit: auth.NewLimiter(1.0/3, 10), RepoMux: http.NewServeMux(),
-		Repos: &repo.Store{DB: pool, Root: o.DataDir}}
+		Repos: &repo.Store{DB: pool, Root: o.DataDir, ImportAllowPrivate: o.ImportAllowPrivate}}
 	s.Codenav = codenav.NewStore(pool, s.Repos)
-	var err error
-	if s.git, err = githttp.New(s.Repos); err != nil {
+	gh, err := githttp.New(s.Repos)
+	if err != nil {
 		panic(err) // git is a hard runtime dependency
 	}
+	gh.Trusted, s.git = o.TrustedProxies, gh
 	files, _ := fs.Glob(assets, "templates/*.html")
 	for _, f := range files {
 		if path.Base(f) == "layout.html" {
@@ -165,15 +171,8 @@ func (s *Server) RequireAdmin(h func(http.ResponseWriter, *http.Request, *user.U
 	})
 }
 
-// ClientIP is the TCP peer. shortcut: X-Forwarded-For is not trusted, so behind a
-// reverse proxy all clients share one rate-limit bucket; add a trusted-proxy setting then.
-func ClientIP(r *http.Request) string {
-	h, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return h
-}
+// ClientIP honours X-Forwarded-For / X-Real-IP only from Opts.TrustedProxies peers (see config.ClientIP).
+func (s *Server) ClientIP(r *http.Request) string { return config.ClientIP(r, s.Opts.TrustedProxies) }
 
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

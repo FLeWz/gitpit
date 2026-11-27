@@ -54,7 +54,12 @@ func inputErr(err error) (string, bool) {
 }
 
 func (s *Server) startSession(w http.ResponseWriter, r *http.Request, u *user.User) error {
-	tok, err := auth.CreateSession(r.Context(), s.Pool, u.ID, r.UserAgent(), ClientIP(r))
+	if old := auth.SessionFrom(r.Context()); old != nil { // rotate: drop the session this cookie held
+		if err := auth.RevokeSession(r.Context(), s.Pool, auth.UserFrom(r.Context()).ID, old.ID); err != nil {
+			return err
+		}
+	}
+	tok, err := auth.CreateSession(r.Context(), s.Pool, u.ID, r.UserAgent(), s.ClientIP(r))
 	if err != nil {
 		return err
 	}
@@ -78,7 +83,7 @@ func (s *Server) loginForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {
-	if !s.limit.Allow(ClientIP(r)) {
+	if !s.limit.Allow(s.ClientIP(r)) {
 		s.Render(w, r, http.StatusTooManyRequests, "login", Page{Title: "Sign in", Error: "Too many attempts, try again shortly."})
 		return
 	}
@@ -123,7 +128,7 @@ func (s *Server) setupForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) setupSubmit(w http.ResponseWriter, r *http.Request) {
-	if !s.limit.Allow(ClientIP(r)) {
+	if !s.limit.Allow(s.ClientIP(r)) {
 		s.register(w, r, "setup", "Create admin", "Too many attempts, try again shortly.", http.StatusTooManyRequests, r.PostFormValue("email"))
 		return
 	}
@@ -152,7 +157,7 @@ func (s *Server) finishRegister(w http.ResponseWriter, r *http.Request, u *user.
 }
 
 func (s *Server) inviteForm(w http.ResponseWriter, r *http.Request) {
-	if !s.limit.Allow(ClientIP(r)) {
+	if !s.limit.Allow(s.ClientIP(r)) {
 		s.Render(w, r, http.StatusTooManyRequests, "error", Page{Title: "Slow down", Error: "Too many attempts, try again shortly."})
 		return
 	}
@@ -169,7 +174,7 @@ func (s *Server) inviteForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) inviteSubmit(w http.ResponseWriter, r *http.Request) {
-	if !s.limit.Allow(ClientIP(r)) {
+	if !s.limit.Allow(s.ClientIP(r)) {
 		s.register(w, r, "invite", "Accept invite", "Too many attempts, try again shortly.", http.StatusTooManyRequests, r.PostFormValue("email"))
 		return
 	}
@@ -183,7 +188,7 @@ func (s *Server) inviteSubmit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) resetForm(w http.ResponseWriter, r *http.Request) {
-	if !s.limit.Allow(ClientIP(r)) {
+	if !s.limit.Allow(s.ClientIP(r)) {
 		s.Render(w, r, http.StatusTooManyRequests, "error", Page{Title: "Slow down", Error: "Too many attempts, try again shortly."})
 		return
 	}
@@ -199,7 +204,7 @@ func (s *Server) resetForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) resetSubmit(w http.ResponseWriter, r *http.Request) {
-	if !s.limit.Allow(ClientIP(r)) {
+	if !s.limit.Allow(s.ClientIP(r)) {
 		s.Render(w, r, http.StatusTooManyRequests, "reset", Page{Title: "Reset password", Error: "Too many attempts, try again shortly."})
 		return
 	}

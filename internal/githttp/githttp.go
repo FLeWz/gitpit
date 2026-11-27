@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/http/cgi"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,6 +20,7 @@ import (
 
 	"gitpit/internal/auth"
 	"gitpit/internal/ci"
+	"gitpit/internal/config"
 	"gitpit/internal/repo"
 	"gitpit/internal/settings"
 	"gitpit/internal/user"
@@ -28,6 +29,8 @@ import (
 type Handler struct {
 	store *repo.Store
 	git   string // path to the git binary
+
+	Trusted []netip.Prefix // trusted reverse proxies (config.ClientIP)
 }
 
 func New(store *repo.Store) (*Handler, error) {
@@ -141,7 +144,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	limit := int64(maxPush)
 	if anonLimit > 0 {
 		limit = int64(anonLimit)
-		env = append(env, "REMOTE_USER=anonymous", "GITPIT_ANON=1", "GITPIT_CLIENT_IP="+clientIP(r))
+		env = append(env, "REMOTE_USER=anonymous", "GITPIT_ANON=1", "GITPIT_CLIENT_IP="+config.ClientIP(r, h.Trusted))
 		if r.ContentLength > limit || r.Header.Get("Content-Encoding") != "" {
 			http.Error(w, fmt.Sprintf("push rejected: anonymous merge requests are limited to %d bytes", limit), http.StatusRequestEntityTooLarge)
 			return
@@ -232,14 +235,6 @@ func (h *Handler) anonPushLimit(r *http.Request, rp *repo.Repo) int {
 		return 0
 	}
 	return set.AnonMaxPushBytes
-}
-
-// clientIP is the TCP peer. shortcut: X-Forwarded-For is not trusted (same as web.ClientIP).
-func clientIP(r *http.Request) string {
-	if h, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-		return h
-	}
-	return r.RemoteAddr
 }
 
 // anonNeedsAuth peeks at the receive-pack command pkt-lines: true if any ref is not refs/for/*.

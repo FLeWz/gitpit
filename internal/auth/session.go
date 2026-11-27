@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -78,6 +79,13 @@ func lookupSession(ctx context.Context, db user.DBTX, token string) (*user.User,
 	return u, s, err
 }
 
+// preSession: POSTs that run before (or instead of) a session. The form has no CSRF token, so
+// a leftover cookie (valid, other user's, or stale) must not turn them into a 403.
+// Login CSRF is left to SameSite=Lax. shortcut: no pre-session double-submit token, add if that proves insufficient.
+func preSession(p string) bool {
+	return p == "/login" || p == "/setup" || strings.HasPrefix(p, "/invite/") || strings.HasPrefix(p, "/reset/")
+}
+
 // Middleware resolves the session cookie, slides its expiry, and enforces CSRF on
 // unsafe methods when a session is present. Anonymous requests pass through (user nil).
 func Middleware(pool *pgxpool.Pool, secure bool) func(http.Handler) http.Handler {
@@ -105,8 +113,9 @@ func Middleware(pool *pgxpool.Pool, secure bool) func(http.Handler) http.Handler
 					SetCookie(w, c.Value, secure) // refresh the browser-side expiry too
 				}
 			}
-			switch r.Method {
-			case http.MethodGet, http.MethodHead, http.MethodOptions:
+			switch {
+			case r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions:
+			case preSession(r.URL.Path): // credential/token-bearing forms; their own secret is the CSRF defence
 			default:
 				got := r.Header.Get("X-CSRF-Token")
 				if got == "" {

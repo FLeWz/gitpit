@@ -26,6 +26,8 @@ func TestLoad(t *testing.T) {
 		{"bad conns", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_DB_MAX_CONNS": "x"}, true, nil},
 		{"bad level", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_LOG_LEVEL": "loud"}, true, nil},
 		{"bad base url", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_BASE_URL": "nohost"}, true, nil},
+		{"bad trusted proxies", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_TRUSTED_PROXIES": "x"}, true, nil},
+		{"trusted proxies", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_TRUSTED_PROXIES": "172.16.0.0/12,192.168.1.1"}, false, func(c *Config) bool { return len(c.TrustedProxies) == 2 }},
 		{"bad vm bool", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_VM_ENABLED": "maybe"}, true, nil},
 	}
 	for _, tc := range tests {

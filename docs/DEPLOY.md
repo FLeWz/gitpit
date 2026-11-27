@@ -32,3 +32,20 @@ pushes use `git -c http.proactiveAuth=basic push` (git >= 2.46) or SSH.
 `docker compose -p gitpit-e2e -f docker/docker-compose.yml -f override.yml up -d` with an override that remaps
 `ports` to `127.0.0.1:13000:3000` / `127.0.0.1:12222:2222` keeps it apart from anything else on the host.
 Tear down with `docker compose -p gitpit-e2e down -v`; job leftovers are named `gitpit-job-*`.
+
+## Importing from internal hosts
+Repo import from a URL refuses hosts that resolve to private, loopback, link-local or CGNAT addresses and ports other than 80/443/9418 (SSRF guard). To import from your own LAN (e.g. an internal Gitea) set `GITPIT_IMPORT_ALLOW_PRIVATE=true`; every logged-in user who may import can then make the server reach internal hosts. Do not set `http_proxy`/`https_proxy` for the gitpit process: the proxy would resolve names itself and bypass the pinning.
+
+## Behind a reverse proxy (client IP)
+
+Rate limits (login/invite/setup/reset, anonymous MR page and pushes) are per client IP. Behind Nginx Proxy Manager
+every request comes from the proxy, so set the proxy's network as trusted, otherwise all clients share one bucket:
+
+```yaml
+environment:
+  GITPIT_TRUSTED_PROXIES: "172.16.0.0/12,192.168.0.0/16"   # docker bridge ranges; or the proxy's exact IP
+```
+
+Headers are ignored for peers outside this list (a direct client cannot spoof them). The proxy must set
+`X-Forwarded-For` (NPM does); the right-most address not in the list is the client. SSH is direct and uses the peer.
+

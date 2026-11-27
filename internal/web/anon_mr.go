@@ -49,7 +49,7 @@ func (s *Server) anonPage(w http.ResponseWriter, r *http.Request) {
 	case !set.AllowAnonymousMRs || !rp.AnonymousMergeRequests || !rp.Public() || !rp.MergeRequestsEnabled:
 		s.NotFound(w, r)
 		return
-	case !s.limit.Allow("anon-mr:" + ClientIP(r)):
+	case !s.limit.Allow("anon-mr:" + s.ClientIP(r)):
 		http.Error(w, "too many requests", http.StatusTooManyRequests)
 		return
 	}

@@ -120,7 +120,9 @@ Never write state outside `GITPIT_DATA_DIR` and Postgres. The system must be ful
 | `GITPIT_RUNNER_CONCURRENCY` | `2` | Parallel jobs for built-in runner |
 | `GITPIT_DOCKER_HOST` | `unix:///var/run/docker.sock` | Docker endpoint |
 | `GITPIT_VM_ENABLED` | `false` | Needs `/dev/kvm` |
+| `GITPIT_IMPORT_ALLOW_PRIVATE` | `false` | `true` lets repo import from URL reach private/loopback/link-local hosts and any port (self-hosting on a LAN). Default blocks them (SSRF) |
 | `GITPIT_LOG_LEVEL` | `info` | |
+| `GITPIT_TRUSTED_PROXIES` | empty | Comma-separated CIDRs/IPs of reverse proxies. Only from these TCP peers are `X-Forwarded-For` (right-most untrusted hop) / `X-Real-IP` used as client IP for rate limits, anonymous-MR per-IP limits and session IPs; IPv6 is keyed by /64 |
  
 ---
  
@@ -236,6 +238,7 @@ git push https://git.example.com/alice/tool.git HEAD:refs/for/main \
 - Abuse limits (instance settings, sane defaults): max push size 10 MB, max 5 anonymous MRs per IP per hour, max 20 open anonymous MRs per repo. Over limit → push rejected with reason.
 - Optional moderation (repo setting, default on): anonymous MRs land as `pending_review`, hidden from everyone but repo write+ users until one approves them.
 - CI: pipelines for anonymous MRs **never start automatically**. A user with write access clicks "Run pipeline". Protected/masked variables are never exposed to them.
+- MR heads under `refs/merge-requests/*` (including `pending_review` ones) are fetchable by anyone with read access, by design, so changes can be inspected with plain git; the MR page shows the fetch command.
 - Shown with an "anonymous" badge and the given name. Repo admin can bulk-close/delete and ban an email or IP for that repo.
 ---
  

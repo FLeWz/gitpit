@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/netip"
 	"net/url"
 	"os"
 	"strconv"
@@ -12,20 +13,23 @@ import (
 )
 
 type Config struct {
-	DataDir       string
-	DatabaseURL   string
-	DBMaxConns    int
-	HTTPAddr      string
-	SSHAddr       string // empty = SSH off
-	BaseURL       string
-	SSHHost       string
-	SSHPortPublic string
-	Secret        string // empty = generated and stored in DB on first run
-	BuiltinRunner string
-	RunnerConcur  int
-	DockerHost    string
-	VMEnabled     bool
-	LogLevel      slog.Level
+	DataDir            string
+	DatabaseURL        string
+	DBMaxConns         int
+	HTTPAddr           string
+	SSHAddr            string // empty = SSH off
+	BaseURL            string
+	SSHHost            string
+	SSHPortPublic      string
+	Secret             string // empty = generated and stored in DB on first run
+	BuiltinRunner      string
+	RunnerConcur       int
+	DockerHost         string
+	VMEnabled          bool
+	ImportAllowPrivate bool // GITPIT_IMPORT_ALLOW_PRIVATE
+	LogLevel           slog.Level
+
+	TrustedProxies []netip.Prefix // GITPIT_TRUSTED_PROXIES; forwarding headers are honoured only from these peers
 }
 
 // Load reads config through lookup (os.LookupEnv in production).
@@ -66,6 +70,14 @@ func Load(lookup func(string) (string, bool)) (*Config, error) {
 	if v, _ := lookup("GITPIT_VM_ENABLED"); v != "" {
 		if c.VMEnabled, err = strconv.ParseBool(v); err != nil {
 			return nil, fmt.Errorf("GITPIT_VM_ENABLED: %w", err)
+		}
+	}
+	if c.TrustedProxies, err = ParsePrefixes(str("GITPIT_TRUSTED_PROXIES", "")); err != nil {
+		return nil, fmt.Errorf("GITPIT_TRUSTED_PROXIES: %w", err)
+	}
+	if v, _ := lookup("GITPIT_IMPORT_ALLOW_PRIVATE"); v != "" {
+		if c.ImportAllowPrivate, err = strconv.ParseBool(v); err != nil {
+			return nil, fmt.Errorf("GITPIT_IMPORT_ALLOW_PRIVATE: %w", err)
 		}
 	}
 	if err = c.LogLevel.UnmarshalText([]byte(str("GITPIT_LOG_LEVEL", "info"))); err != nil {

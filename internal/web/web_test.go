@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"gitpit/internal/auth"
+	"gitpit/internal/config"
 	"gitpit/internal/db"
 	"gitpit/internal/user"
 )
@@ -328,5 +329,77 @@ func TestLoginRateLimit(t *testing.T) {
 	o.ip = "10.9.9.9:1"
 	if w := o.login("alice", "password123"); w.Code != 303 {
 		t.Fatalf("other ip: %d", w.Code)
+	}
+}
+
+// A leftover session cookie (valid, other user's, stale) must not 403 the pre-session POSTs.
+func TestPreSessionPostsIgnoreCookie(t *testing.T) {
+	s, pool := setup(t, "http://x")
+	addUser(t, pool, "alice", "admin")
+	addUser(t, pool, "bob", "user")
+	c := newClient(t, s.Handler())
+	c.login("alice", "password123")
+	old := c.cookie
+	// valid session, login as another user: rotates the session
+	if w := c.login("bob", "password123"); w.Code != 303 || c.cookie == nil || c.cookie.Value == old.Value {
+		t.Fatalf("login over session: code=%d", w.Code)
+	}
+	if w := newClient(t, s.Handler()); true {
+		w.cookie = old
+		if r := w.do("GET", "/settings/password", nil); r.Code != 303 {
+			t.Fatalf("old session must be revoked, code=%d", r.Code)
+		}
+	}
+	// stale cookie
+	c.cookie = &http.Cookie{Name: auth.CookieName, Value: "stale"}
+	if w := c.login("alice", "password123"); w.Code != 303 || c.cookie == nil || c.cookie.Value == "stale" {
+		t.Fatalf("login with stale cookie: code=%d", w.Code)
+	}
+	// wrong password with a valid session: 401, not 403
+	if w := c.login("bob", "nope"); w.Code != 401 {
+		t.Fatalf("bad password over session: code=%d", w.Code)
+	}
+	// invite/setup/reset POSTs with a session reach their handlers (404 for bad token), not CSRF 403
+	for _, p := range []string{"/invite/bad", "/setup", "/reset/bad"} {
+		if w := c.do("POST", p, url.Values{"token": {"bad"}, "password": {"password123"}}); w.Code != 404 {
+			t.Errorf("POST %s with session: code=%d", p, w.Code)
+		}
+	}
+	// other unsafe routes still need CSRF
+	if w := c.do("POST", "/logout", url.Values{}); w.Code != 403 {
+		t.Fatalf("logout without csrf: code=%d", w.Code)
+	}
+}
+
+// The limiter keys on the forwarded client only for trusted peers.
+func TestLoginLimiterPerForwardedClient(t *testing.T) {
+	pool := db.TestPool(t)
+	trusted, _ := config.ParsePrefixes("10.0.0.0/8")
+	s := NewServer(pool, Options{BaseURL: "http://x", TrustedProxies: trusted})
+	h := s.Handler()
+	post := func(peer, xff string) int {
+		r := httptest.NewRequest("POST", "/login", strings.NewReader("login=a&password=b"))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("X-Forwarded-For", xff)
+		r.RemoteAddr = peer
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	for i := 0; i < 10; i++ {
+		post("10.0.0.1:1", "198.51.100.1")
+	}
+	if c := post("10.0.0.1:1", "198.51.100.1"); c != 429 {
+		t.Fatalf("same forwarded client: %d", c)
+	}
+	if c := post("10.0.0.1:1", "198.51.100.2"); c != 401 {
+		t.Fatalf("other forwarded client must have its own bucket: %d", c)
+	}
+	// untrusted peer rotating X-Forwarded-For cannot dodge its bucket
+	for i := 0; i < 10; i++ {
+		post("203.0.113.9:1", "1.1.1."+strconv.Itoa(i))
+	}
+	if c := post("203.0.113.9:1", "9.9.9.9"); c != 429 {
+		t.Fatalf("untrusted spoofing: %d", c)
 	}
 }
