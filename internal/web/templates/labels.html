@@ -1,0 +1,6 @@
+{{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
+{{if .Data.CanManage}}<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/labels" class="card filters"><input type="hidden" name="csrf" value="{{.CSRF}}"><input name="name" placeholder="Label name" required maxlength="50"><input name="color" value="#6e7781" pattern="#[0-9a-fA-F]{6}" required><button>Create label</button></form>{{end}}
+<table><tr><th>Label</th><th></th></tr>{{range .Data.Labels}}<tr><td><a href="{{$.Data.Issues}}?label={{.Name | urlquery}}"><span class="label" style="background:{{.Color}}">{{.Name}}</span></a></td>
+<td>{{if $.Data.CanManage}}<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/labels/{{.ID}}" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input name="name" value="{{.Name}}" maxlength="50"><input name="color" value="{{.Color}}"><button>Save</button></form>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/labels/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">Delete</button></form>{{end}}</td></tr>
+{{else}}<tr><td colspan="2" class="muted">No labels.</td></tr>{{end}}</table>{{end}}

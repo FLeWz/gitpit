@@ -1,0 +1,5 @@
+{{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/issues" class="card"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Title<input name="title" value="{{.Data.Title}}" required maxlength="256"></label>
+<label>Description (markdown)<textarea name="body" rows="10">{{.Data.Body}}</textarea></label>
+<button>Submit new issue</button></form>{{end}}

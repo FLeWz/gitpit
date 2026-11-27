@@ -1,0 +1,15 @@
+{{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<div class="filters"><form method="get" class="filters">
+<input type="hidden" name="state" value="{{.Data.State}}">
+<input name="q" value="{{.Data.Filter.Query}}" placeholder="Search issues">
+<select name="label"><option value="">Any label</option>{{range .Data.Labels}}<option{{if eq .Name $.Data.Filter.Label}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+<input name="assignee" value="{{.Data.Filter.Assignee}}" placeholder="Assignee">
+<input name="author" value="{{.Data.Filter.Author}}" placeholder="Author">
+<button>Filter</button></form>
+<a href="/{{$r.Owner}}/{{$r.Name}}/labels">Labels</a>{{if .Data.CanCreate}}<a href="/{{$r.Owner}}/{{$r.Name}}/issues/new"><button type="button">New issue</button></a>{{end}}</div>
+<div class="tabs"><a href="{{.Data.OpenURL}}"{{if eq .Data.State "open"}} class="active"{{end}}>{{.Data.Res.Open}} Open</a><a href="{{.Data.ClosedURL}}"{{if eq .Data.State "closed"}} class="active"{{end}}>{{.Data.Res.Closed}} Closed</a></div>
+<ul class="repos">{{range .Data.Res.Issues}}<li><a href="/{{$r.Owner}}/{{$r.Name}}/issues/{{.Number}}"><strong>{{.Title}}</strong></a>
+{{range .Labels}}<span class="label" style="background:{{.Color}}">{{.Name}}</span> {{end}}
+<div class="muted">#{{.Number}} opened {{.CreatedAt.Format "2006-01-02"}} by {{.Author}}{{if .Assignee}} · assigned to {{.Assignee}}{{end}}{{if .Comments}} · {{.Comments}} comments{{end}}</div></li>
+{{else}}<li class="muted">No issues found.</li>{{end}}</ul>
+<p>{{if gt .Data.Res.Page 1}}<a href="{{.Data.PrevURL}}">← Newer</a> {{end}}{{if .Data.Res.HasNext}}<a href="{{.Data.NextURL}}">Older →</a>{{end}}</p>{{end}}
