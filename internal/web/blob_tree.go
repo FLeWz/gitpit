@@ -65,26 +65,12 @@ func (b *bctx) treeFragment(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte(ul))
 }
 
-type outlineItem struct {
-	Name, Kind string
-	Line       int
-}
-
-// outline lists the definitions of a file in source order ("Symbols in this file"); nil for unsupported languages.
-func outline(file string, src []byte) []outlineItem {
+// outline lists the definitions and file-level constants/variables of a file in source order ("Symbols in this file"); nil for unsupported languages.
+func outline(file string, src []byte) []codenav.OutlineItem {
 	lang := codenav.Detect(file)
 	if lang == "" {
 		return nil
 	}
-	tags, err := codenav.Extract(lang, src)
-	if err != nil {
-		return nil
-	}
-	var out []outlineItem
-	for _, t := range tags {
-		if t.IsDef {
-			out = append(out, outlineItem{t.Name, t.Kind, t.Line})
-		}
-	}
-	return out
+	items, _ := codenav.Outline(lang, src)
+	return items
 }

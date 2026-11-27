@@ -57,6 +57,10 @@ func kindIcon(kind string) string {
 		return "north-star"
 	case "module":
 		return "package"
+	case "constant":
+		return "lock"
+	case "variable":
+		return "pencil"
 	}
 	return "code"
 }

@@ -17,10 +17,10 @@ func TestOutline(t *testing.T) {
 	for _, o := range got {
 		s = append(s, o.Name+":"+o.Kind)
 	}
-	if want := "A:class f:function g:function"; strings.Join(s, " ") != want { // source order, definitions only (the g() call is skipped)
+	if want := "X:constant A:class f:function g:function"; strings.Join(s, " ") != want { // source order, definitions and globals (the g() call is skipped)
 		t.Fatalf("outline = %v, want %s", s, want)
 	}
-	if got[2].Line != 7 {
+	if got[3].Line != 7 {
 		t.Fatalf("line of g = %d", got[2].Line)
 	}
 	if outline("notes.txt", []byte("x")) != nil {
@@ -51,7 +51,7 @@ func TestTreeFragment(t *testing.T) {
 		return w.Body.String()
 	}
 	wd := t.TempDir()
-	for p, c := range map[string]string{"zdir/inner.go": "package x\n", "a.txt": "a", "z.txt": "z", "<b>&\"odd.txt": "o", "src/deep/f.go": "package f\n\nfunc F() {}\n"} {
+	for p, c := range map[string]string{"zdir/inner.go": "package x\n", "a.txt": "a", "z.txt": "z", "<b>&\"odd.txt": "o", "src/deep/f.go": "package f\n\nconst Version = \"1\"\n\nvar counter int\n\nfunc F() { local := 1; _ = local }\n", "src/deep/m.py": "LIMIT = 3\nname = 'x'\n\ndef f():\n    loc = 1\n"} {
 		os.MkdirAll(filepath.Dir(filepath.Join(wd, p)), 0o755)
 		os.WriteFile(filepath.Join(wd, p), []byte(c), 0o644)
 	}
@@ -97,6 +97,23 @@ func TestTreeFragment(t *testing.T) {
 		if !strings.Contains(p, want) {
 			t.Fatalf("blob page missing %q", want)
 		}
+	}
+	for _, want := range []string{`data-name="Version" data-kind="constant"`, `data-name="counter" data-kind="variable"`, `data-name="F" data-kind="function"`} {
+		if !strings.Contains(p, want) {
+			t.Fatalf("go outline missing %q", want)
+		}
+	}
+	if strings.Contains(p, `data-name="local"`) {
+		t.Fatal("locals must not be listed")
+	}
+	py := get(a, "/alice/proj/blob/main/src/deep/m.py", 200)
+	for _, want := range []string{`data-name="LIMIT" data-kind="constant"`, `data-name="name" data-kind="variable"`, `data-name="f" data-kind="function"`} {
+		if !strings.Contains(py, want) {
+			t.Fatalf("python outline missing %q", want)
+		}
+	}
+	if strings.Contains(py, `data-name="loc"`) {
+		t.Fatal("python locals must not be listed")
 	}
 	if strings.Count(p, "<details") < 2 || !strings.Contains(p, `<details data-src="/alice/proj/tree-fragment/main/src" open>`) {
 		t.Fatalf("parents of the current file must be expanded")

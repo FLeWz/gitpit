@@ -57,7 +57,7 @@ mark();
   const cf = document.getElementById('cn-filter');
   if (cf) cf.addEventListener('input', () => {
     const q = cf.value.trim().toLowerCase();
-    outline.querySelectorAll('li').forEach(li => { li.hidden = !!q && !li.dataset.name.toLowerCase().includes(q); });
+    outline.querySelectorAll('li').forEach(li => { li.hidden = !!q && !li.dataset.name.toLowerCase().includes(q) && li.dataset.kind !== q; });
   });
   let cur = '', seq = 0, tries = 0, timer = 0, lastURL = '';
   const mark = name => document.querySelectorAll('a.sym').forEach(a => a.classList.toggle('sym-active', !!name && a.dataset.sym === name));

@@ -92,7 +92,14 @@ for (const scheme of ['light', 'dark'] as const) {
       const panel = page.locator('#codenav');
       await expect(panel.getByText('Symbols in this file')).toBeVisible();
       const items = panel.locator('#cn-outline li');
-      expect(await items.locator('.text-mono').allTextContents()).toEqual(['Doc', '__init__', 'render', 'part_doc', 'other_fn']);
+      expect(await items.locator('.text-mono').allTextContents()).toEqual(['LIMIT', 'Doc', '__init__', 'render', 'part_doc', 'other_fn']);
+      await expect(items.filter({ hasText: 'LIMIT' })).toHaveAttribute('data-kind', 'constant');
+      await page.goto(GO);
+      const goItems = page.locator('#codenav #cn-outline li');
+      await expect(goItems.filter({ hasText: 'Version' })).toHaveAttribute('data-kind', 'constant');
+      await expect(goItems.filter({ hasText: 'counter' })).toHaveAttribute('data-kind', 'variable');
+      await expect(goItems.filter({ hasText: 'helper' })).toHaveAttribute('data-kind', 'function');
+      await page.goto(PY);
       // filter
       await panel.locator('#cn-filter').fill('par');
       await expect(items.locator(':scope:visible')).toHaveCount(1);
