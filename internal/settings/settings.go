@@ -20,6 +20,7 @@ type Settings struct {
 	CIJobMemoryMB      int  // ci_job_memory_mb
 	CIJobCPUs          int  // ci_job_cpus
 	VMAllowTCG         bool // vm_allow_tcg
+	RegistryQuotaMB    int  // registry_quota_mb: per-repo image storage, 0 = unlimited
 }
 
 // Defaults are used for every key that is missing or unparsable.
@@ -42,6 +43,7 @@ var intFields = []intField{
 	{"ci_retention_days", func(s *Settings) *int { return &s.CIRetentionDays }, 1, 36500, "CI retention (days)"},
 	{"ci_job_memory_mb", func(s *Settings) *int { return &s.CIJobMemoryMB }, 64, 1 << 20, "CI job memory (MB)"},
 	{"ci_job_cpus", func(s *Settings) *int { return &s.CIJobCPUs }, 1, 256, "CI job CPUs"},
+	{"registry_quota_mb", func(s *Settings) *int { return &s.RegistryQuotaMB }, 0, 1 << 30, "registry quota per repository (MB)"},
 }
 
 type boolField struct {

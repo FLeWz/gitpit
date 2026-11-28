@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"os"
@@ -20,6 +21,7 @@ func (s *Server) ciSettingsRoutes() {
 	}))
 	m.HandleFunc("POST /settings/ci/variables", s.ciH(repo.Admin, s.varSave))
 	m.HandleFunc("POST /settings/ci/variables/delete", s.ciH(repo.Admin, s.varDelete))
+	m.HandleFunc("POST /settings/ci/docker-in-docker", s.ciH(repo.Admin, s.dindSave))
 	m.HandleFunc("POST /settings/ci/tokens", s.ciH(repo.Admin, s.repoTokenNew))
 	m.HandleFunc("POST /settings/ci/tokens/{id}/delete", s.ciH(repo.Admin, s.repoTokenDelete))
 	m.HandleFunc("POST /settings/ci/runners/{id}/delete", s.ciH(repo.Admin, s.repoRunnerDelete))
@@ -49,7 +51,8 @@ func (s *Server) ciSettingsRender(w http.ResponseWriter, r *http.Request, rp *re
 		return
 	}
 	p.Title = "CI settings · " + rp.Owner + "/" + rp.Name
-	p.Data = map[string]any{"Repo": rp, "Vars": vars, "Tokens": toks, "Runners": runners, "Secret": secret, "BaseURL": s.Opts.BaseURL}
+	dind, _ := s.dindOn(ctx, rp.ID)
+	p.Data = map[string]any{"Dind": dind, "Repo": rp, "Vars": vars, "Tokens": toks, "Runners": runners, "Secret": secret, "BaseURL": s.Opts.BaseURL}
 	s.Render(w, r, status, "repo_ci_settings", p)
 }
 
@@ -62,6 +65,20 @@ func (s *Server) ciSettingsDone(w http.ResponseWriter, r *http.Request, rp *repo
 	} else {
 		s.Fail(w, r, err)
 	}
+}
+
+func (s *Server) dindOn(ctx context.Context, repoID int64) (on bool, err error) {
+	err = s.Pool.QueryRow(ctx, `SELECT docker_in_docker FROM repos WHERE id=$1`, repoID).Scan(&on)
+	return on, err
+}
+
+// dindSave: a privileged service container is root on the runner host, so only instance admins may enable it.
+func (s *Server) dindSave(w http.ResponseWriter, r *http.Request, u *user.User, rp *repo.Repo) {
+	if !u.IsAdmin() {
+		s.Forbidden(w, r)
+		return
+	}
+	s.ciSettingsDone(w, r, rp, s.CI.SetDockerInDocker(r.Context(), rp.ID, r.PostFormValue("docker_in_docker") == "on"), "Docker-in-docker setting saved.")
 }
 
 // varSave never echoes the submitted value back, even on error.

@@ -36,7 +36,7 @@ func (s *Server) adminSettingsSave(w http.ResponseWriter, r *http.Request, u *us
 		AllowAnonymousMRs: f("allow_anonymous_merge_requests"), VMAllowTCG: f("vm_allow_tcg"),
 		AnonMaxPushBytes: n("anon_mr_max_push_bytes"), AnonMaxPerIPHour: n("anon_mr_max_per_ip_hour"),
 		AnonMaxOpenPerRepo: n("anon_mr_max_open_per_repo"), CIRetentionDays: n("ci_retention_days"),
-		CIJobMemoryMB: n("ci_job_memory_mb"), CIJobCPUs: n("ci_job_cpus")}
+		CIJobMemoryMB: n("ci_job_memory_mb"), CIJobCPUs: n("ci_job_cpus"), RegistryQuotaMB: n("registry_quota_mb")}
 	err := settings.Save(r.Context(), s.Pool, in)
 	if bad != "" {
 		err = user.InvalidError(bad)

@@ -1,6 +1,7 @@
 // Seeds a throwaway Gitpit (scripts/ui-dev.sh) through its real web forms and git over HTTP. Idempotent-ish: safe to re-run.
 import { request } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -132,6 +133,29 @@ async function main() {
     git(d, 'add', '.'); git(d, 'commit', '-qm', 'codeview fixture');
     push('ui_admin', 'codeview', 'ui_admin', d, 'main');
   }
+  // 6. container registry: a repo with images pushed over the real /v2/ API (no docker needed), and an empty one
+  await ensureRepo(admin, 'ui_admin', 'images', 'public');
+  await ensureRepo(admin, 'ui_admin', 'emptyimg', 'public');
+  const reg = async (method, p, body, headers = {}) => fetch(BASE + p, { method, body,
+    headers: { authorization: 'Basic ' + Buffer.from('ui_admin:' + PASS).toString('base64'), ...headers } });
+  const sha = b => 'sha256:' + createHash('sha256').update(b).digest('hex');
+  const pushImage = async (name, tag, layerText) => {
+    const cfg = Buffer.from(JSON.stringify({ architecture: 'arm64', os: 'linux', rootfs: { type: 'layers', diff_ids: [] } }));
+    const layer = Buffer.from(layerText);
+    for (const b of [cfg, layer]) {
+      const r = await reg('POST', `/v2/${name}/blobs/uploads/?digest=${sha(b)}`, b);
+      if (r.status !== 201) throw new Error('seed blob: ' + r.status + ' ' + await r.text());
+    }
+    const mt = 'application/vnd.oci.image.manifest.v1+json';
+    const m = JSON.stringify({ schemaVersion: 2, mediaType: mt, config: { mediaType: 'application/vnd.oci.image.config.v1+json', size: cfg.length, digest: sha(cfg) },
+      layers: [{ mediaType: 'application/vnd.oci.image.layer.v1.tar+gzip', size: layer.length, digest: sha(layer) }] });
+    const r = await reg('PUT', `/v2/${name}/manifests/${tag}`, m, { 'content-type': mt });
+    if (r.status !== 201) throw new Error('seed manifest: ' + r.status + ' ' + await r.text());
+  };
+  await pushImage('ui_admin/images', 'v1', 'layer one '.repeat(100));
+  await pushImage('ui_admin/images', 'old', 'layer one '.repeat(100));
+  await pushImage('ui_admin/images', 'latest', 'layer two '.repeat(200));
+  await pushImage('ui_admin/images/tools/cli', '1.0', 'cli layer '.repeat(50));
   console.log('seed ok: ui_admin / ui_bob, password ' + PASS);
 }
 main().catch(e => { console.error(e); process.exit(1); });

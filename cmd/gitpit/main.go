@@ -77,9 +77,11 @@ func run(cfg *config.Config) error {
 		slog.Warn("refresh repo hooks", "err", err)
 	}
 	web.CI = ci.NewStore(pool, web.Repos, secret, cfg.BaseURL)
+	web.CI.Registry = web.Registry
 	capi := &api.API{CI: web.CI}
 	capi.Routes(web.Mux)
 	go web.CI.Run(ctx)                    // LISTEN loop, pipeline triggers, scheduler, retention cleanup
+	go web.Registry.Run(ctx)              // stale upload + unreferenced blob cleanup
 	go web.Codenav.Run(ctx)               // symbol indexer (1 low-priority worker)
 	go startBuiltinRunner(ctx, cfg, capi) // executor probes may take a few seconds
 

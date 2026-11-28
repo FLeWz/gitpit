@@ -306,7 +306,15 @@ func (s *Server) refsPage(title, kind string) http.HandlerFunc {
 				}
 			}
 		}
-		d := b.page(r, kind, map[string]any{"Title": title, "List": list, "Kind": kind, "Protected": prot})
+		u := auth.UserFrom(r.Context())
+		rel := map[string]bool{}
+		if kind == "tag" {
+			if rel, err = s.Releases.Tags(r.Context(), rp.ID, canDrafts(u, rp)); err != nil {
+				s.Fail(w, r, err)
+				return
+			}
+		}
+		d := b.page(r, kind, map[string]any{"Title": title, "List": list, "Kind": kind, "Protected": prot, "Rel": rel, "CanWrite": repo.Can(u, rp, repo.Write)})
 		s.Render(w, r, 200, "browse_refs", Page{Title: title + " · " + rp.Owner + "/" + rp.Name, Data: d})
 	}
 }

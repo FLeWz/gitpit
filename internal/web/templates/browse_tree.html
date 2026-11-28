@@ -12,6 +12,7 @@ git push -u origin {{.Data.Repo.DefaultBranch}}</pre>
 <div class="dropdown-menu dropdown-menu-sw clone-menu"><h4 class="mb-2">{{icon "terminal"}} Clone</h4>
 <div class="mb-1 text-bold">HTTPS</div><div class="d-flex mb-2"><input class="form-control input-sm flex-auto" readonly value="{{.Data.HTTPURL}}" aria-label="HTTPS clone URL"><button type="button" class="btn btn-sm ml-1" data-copy-val="{{.Data.HTTPURL}}" aria-label="Copy HTTPS URL">{{icon "copy"}}</button></div>
 <div class="mb-1 text-bold">SSH</div><div class="d-flex mb-2"><input class="form-control input-sm flex-auto" readonly value="{{.Data.SSHURL}}" aria-label="SSH clone URL"><button type="button" class="btn btn-sm ml-1" data-copy-val="{{.Data.SSHURL}}" aria-label="Copy SSH URL">{{icon "copy"}}</button></div>
+<div class="mb-2"><a class="btn btn-sm" href="{{.Data.Base}}/archive/{{.Data.RefURL}}.zip">{{icon "download"}} Download ZIP</a></div>
 <p class="color-fg-muted f6 mb-0">Over HTTPS, sign in with your username and password, or use a personal access token (<a href="/settings/tokens">create one</a>) as the password.</p></div></details>{{end}}</div></div>
 {{if .Data.Home}}{{with .Data.Repo.Description}}<p class="color-fg-muted">{{.}}</p>{{end}}{{end}}
 <div class="Box mb-3">

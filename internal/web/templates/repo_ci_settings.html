@@ -12,6 +12,9 @@
 <div class="form-checkbox"><label><input type="checkbox" name="masked"> Masked <span class="note">hidden in logs and here; single line, 8+ characters</span></label></div>
 <div class="form-checkbox"><label><input type="checkbox" name="protected"> Protected <span class="note">only on the default branch</span></label></div>
 <div class="form-actions"><button class="btn btn-primary">Save variable</button> <span class="color-fg-muted">An existing key is replaced.</span></div></form>
+{{if .User.IsAdmin}}<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/settings/ci/docker-in-docker" class="Box p-3 mb-4"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-checkbox mt-0"><label><input type="checkbox" name="docker_in_docker"{{if .Data.Dind}} checked{{end}}> Docker-in-docker <span class="note">adds a privileged <code>docker:dind</code> service (<code>DOCKER_HOST=tcp://docker:2375</code>) to every job of this repository so it can <code>docker build/push</code>; privileged = root on the runner host, never given to anonymous merge requests</span></label></div>
+<div class="form-actions"><button class="btn btn-sm">Save</button></div></form>{{end}}
 <div class="Subhead"><h2 class="Subhead-heading">Runners</h2></div>
 <div class="Box mb-4">{{range .Data.Runners}}<div class="Box-row d-flex flex-items-center">{{icon "server"}}<div class="flex-auto ml-2"><strong>{{.Name}}</strong> <span class="color-fg-muted f6">{{.Version}} · last seen {{with .LastSeen}}{{.Format "2006-01-02 15:04"}}{{else}}never{{end}}</span>
 <div><span class="Label Label--accent mr-1">{{join .Executors ", "}}</span>{{if .Tags}}<span class="Label Label--secondary">{{join .Tags ", "}}</span>{{end}}</div></div>

@@ -20,7 +20,7 @@ This file is the build spec and the rulebook for any coding agent working on thi
 - All state lives in Docker volumes.
 - Low resource use: target < 100 MB RAM idle for the app (Postgres tuned small, see §6), < 50 MB image (without VM tooling), starts in < 1 s.
 **Non-goals (do not build unless asked)**
-- Organizations/teams, federation, wikis, packages registry, Pages, LFS, webhooks marketplace, OAuth login, SAML, Kubernetes executor, multi-node HA, i18n.
+- Organizations/teams, federation, wikis, Pages (the OCI image registry exists, §2/docs/REGISTRY.md; no package ecosystems like npm/maven), LFS, webhooks marketplace, OAuth login, SAML, Kubernetes executor, multi-node HA, i18n.
 - SPA frontends (React/Vue/etc). No node_modules in the runtime image.
 ---
  
@@ -43,6 +43,7 @@ This file is the build spec and the rulebook for any coding agent working on thi
 | YAML | `gopkg.in/yaml.v3` | CI config |
 | Passwords | argon2id (`golang.org/x/crypto/argon2`) | |
 | Docker API | `github.com/docker/docker/client` (only in runner pkg) | |
+| Image registry | OCI Distribution / Docker Registry v2 server in `internal/registry`, mounted at `/v2/` on the HTTP port, stdlib only (no `distribution` dependency); docs/REGISTRY.md | Per-repo images, CI push, `docker pull` |
 | VM executor | `qemu-system-*` + qcow2 overlay + cloud-init, jobs run over SSH | |
  
 Rule: before adding any new dependency, check if stdlib or an existing dep does it. Justify each new dep in the commit message.
@@ -93,6 +94,9 @@ Everything under one root, default `/data`, mounted as a volume:
   ci/logs/<job_id>.log     job logs (append-only)
   ci/artifacts/<job_id>/   job artifacts (zip)
   ci/cache/<repo>/<key>/   CI cache
+  releases/<repo_id>/<release_id>/<asset_id>   release asset files (name only in DB)
+  registry/blobs/sha256/<ab>/<hex>   image layers/configs, content-addressed, shared across repos (access per repo via DB links)
+  registry/uploads/<uuid>  in-progress blob uploads (stale after 24 h)
   ssh/host_ed25519         generated on first start
   vm/images/               base qcow2 images for vm executor
   vm/run/                  per-job overlays (deleted after job)
@@ -262,6 +266,10 @@ Style: clean, GitHub-like layout, light + dark (Primer `data-color-mode="auto"`,
 | `/<user>/<repo>/compare/<a>...<b>` | Compare |
 | `/<user>/<repo>/issues[/<n>]` | Issues (title, markdown body, comments, labels, open/closed, assignee) |
 | `/<user>/<repo>/merge_requests[/<n>]` | MRs (see §8.1). Hidden when MRs are off. |
+| `/<user>/<repo>/releases[/tag/<tag>]` | Releases (git tag + notes + uploaded files, draft/pre-release, `/releases/latest`, `/releases/new`, `/releases/edit/<tag>`, `/releases/download/<tag>/<file>`); `POST /releases/tag/<tag>/assets` also takes Basic auth (PAT `repo:write` or password) for CI uploads. See docs/RELEASES.md |
+| `/v2/...` | OCI/Docker registry API (Basic auth: PAT or password; CI job token for its own repo). Image `host/<owner>/<repo>[/<sub>]:<tag>` belongs to that repo; permissions via `repo.Can` (pull = Read, push/delete = Write on a non-archived repo). `v2` is a reserved username. Instance setting `registry_quota_mb` (§5 table in docs/SETTINGS.md). See docs/REGISTRY.md |
+| `/<user>/<repo>/packages[/<image>]` | Packages tab: images, tags, pull commands; delete tag/image for writers (`_` = the repo's default image) |
+| `/<user>/<repo>/archive/<ref>.zip` `.tar.gz` | Source archive (`git archive`, streamed, Read) |
 | `/<user>/<repo>/pipelines[/<id>]` | Pipelines list, pipeline graph by stage, job list |
 | `/<user>/<repo>/jobs/<id>` | Live log (SSE), retry, cancel, artifacts download |
 | `/search?q=&type=&repo=&page=` | Global search (header box, `/` focuses): repos, code, symbols, issues, MRs, users; qualifiers `repo:o/n user: type: is:`; every repo-bound row filtered in SQL like `repo.Can(Read)`; anonymous rate-limited per IP, blocked unless `allow_anonymous_read`. `search` is a reserved username |
@@ -348,7 +356,9 @@ deploy:
  
 Unknown keywords → pipeline fails at creation with a clear error that names the key and line. Add a "CI lint" page at `/<u>/<r>/ci/lint`.
  
-**Predefined variables** (GitLab names, so users can copy configs): `CI`, `CI_PIPELINE_ID`, `CI_PIPELINE_SOURCE` (`push`, `merge_request_event`, `web`, `schedule`), `CI_JOB_ID`, `CI_JOB_NAME`, `CI_JOB_STAGE`, `CI_COMMIT_SHA`, `CI_COMMIT_SHORT_SHA`, `CI_COMMIT_BRANCH`, `CI_COMMIT_TAG`, `CI_COMMIT_REF_NAME`, `CI_COMMIT_MESSAGE`, `CI_DEFAULT_BRANCH`, `CI_PROJECT_NAME`, `CI_PROJECT_PATH`, `CI_PROJECT_DIR`, `CI_REPOSITORY_URL` (with job token), `CI_JOB_TOKEN`, `CI_SERVER_URL`, `CI_MERGE_REQUEST_IID`, `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`, `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`.
+**Predefined variables** (GitLab names, so users can copy configs): `CI`, `CI_PIPELINE_ID`, `CI_PIPELINE_SOURCE` (`push`, `merge_request_event`, `web`, `schedule`), `CI_JOB_ID`, `CI_JOB_NAME`, `CI_JOB_STAGE`, `CI_COMMIT_SHA`, `CI_COMMIT_SHORT_SHA`, `CI_COMMIT_BRANCH`, `CI_COMMIT_TAG`, `CI_COMMIT_REF_NAME`, `CI_COMMIT_MESSAGE`, `CI_DEFAULT_BRANCH`, `CI_PROJECT_NAME`, `CI_PROJECT_PATH`, `CI_PROJECT_DIR`, `CI_REPOSITORY_URL` (with job token), `CI_JOB_TOKEN`, `CI_SERVER_URL`, `CI_MERGE_REQUEST_IID`, `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`, `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`, `CI_REGISTRY` (host of `GITPIT_BASE_URL`), `CI_REGISTRY_IMAGE` (`host/owner/repo`, lowercase), `CI_REGISTRY_USER` (`gitpit-ci-token`), `CI_REGISTRY_PASSWORD` (= the job token, masked). The job token may pull/push its own repo's images while the job runs (never for untrusted/anonymous-MR pipelines; `git push` stays refused).
+
+**Gitpit extension `registry_push`** (job level): `registry_push: {artifact: image.tar, image: [sub/path][:tag]}` or a list. After the job succeeded the server imports the `docker save` / OCI-layout tar from the job's artifact zip into the repo's registry (default tag `$CI_COMMIT_SHORT_SHA`); the outcome or failure is appended to the job log. Requires `artifacts:paths`. Untrusted pipelines never publish. **`docker_in_docker`** (repo column, instance admins only, Settings → CI) adds the privileged `docker:dind` service to a repo's jobs (never untrusted ones) so `docker build/push` works.
  
 **Rules `if` expressions**: implement a tiny expression parser: `$VAR`, string literals, `==`, `!=`, `=~ /regex/`, `!~`, `&&`, `||`, parentheses, bare `$VAR` (truthy). Nothing else.
  

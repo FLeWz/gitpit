@@ -32,6 +32,8 @@ func TestListPagesQueryCount(t *testing.T) {
 				`INSERT INTO repos (owner_id, name, visibility) VALUES ($1, 'x%d', 'public')`,
 				`INSERT INTO issues (repo_id, number, author_id, title) VALUES ($2, %d, $1, 'i')`,
 				`INSERT INTO merge_requests (repo_id, iid, author_id, title, target_branch, head_sha) VALUES ($2, %d, $1, 'm', 'main', '` + sha + `')`,
+				`INSERT INTO releases (repo_id, tag_name, title, author_id, published_at) VALUES ($2, 't%d', 'r', $1, now())`,
+				`INSERT INTO release_assets (release_id, name, size, sha256, uploader_id) SELECT id, 'f', 1, 'x', $1 FROM releases WHERE repo_id=$2 AND tag_name='t%d'`,
 				`INSERT INTO pipelines (repo_id, ref, sha, source, status, created_by) VALUES ($2, 'refs/heads/main', '` + sha + `', 'push', 'success', $1)`,
 				`INSERT INTO jobs (pipeline_id, repo_id, name, stage, stage_idx, status) SELECT max(id), $2, 'j', 's', 0, 'success' FROM pipelines WHERE repo_id=$2 AND $1>0`,
 			} {
@@ -52,7 +54,7 @@ func TestListPagesQueryCount(t *testing.T) {
 		}
 		return qc.N() - before
 	}
-	paths := []string{"/alice", "/alice/r/issues", "/alice/r/merge_requests", "/alice/r/pipelines"}
+	paths := []string{"/alice", "/alice/r/issues", "/alice/r/merge_requests", "/alice/r/pipelines", "/alice/r/releases"}
 	seed(0, 3)
 	small := map[string]int{}
 	for _, p := range paths {

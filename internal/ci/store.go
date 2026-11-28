@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"gitpit/internal/registry"
 	"gitpit/internal/repo"
 )
 
@@ -37,11 +38,12 @@ var (
 
 // Store is the CI server side: pipelines, jobs queue, scheduler, runners, variables, logs, artifacts.
 type Store struct {
-	DB      *pgxpool.Pool
-	Repos   *repo.Store
-	Root    string // GITPIT_DATA_DIR; logs and artifacts live in Root/ci
-	Secret  string // GITPIT_SECRET: derives the CI variable encryption key
-	BaseURL string // clone URLs and CI_SERVER_URL
+	DB       *pgxpool.Pool
+	Repos    *repo.Store
+	Root     string           // GITPIT_DATA_DIR; logs and artifacts live in Root/ci
+	Secret   string           // GITPIT_SECRET: derives the CI variable encryption key
+	BaseURL  string           // clone URLs and CI_SERVER_URL
+	Registry *registry.Server // image publishing for registry_push; nil = disabled
 
 	LostAfter time.Duration // no heartbeat for this long => runner_lost (default 2m)
 	TickEvery time.Duration // scheduler safety tick (default 5s)
@@ -83,6 +85,7 @@ type JobSpec struct {
 	ArtifactPaths                     []string
 	ArtifactExpire, ArtifactWhen      string
 	Environment                       string
+	RegistryPush                      []RegistryPush
 }
 
 type JobRun struct {

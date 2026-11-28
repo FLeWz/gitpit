@@ -142,8 +142,12 @@ func (a *API) payload(r *http.Request, c *ci.Claim) (*runnerclient.JobPayload, e
 	if err != nil {
 		return nil, err
 	}
+	dind, err := a.CI.DockerInDocker(ctx, j)
+	if err != nil {
+		return nil, err
+	}
 	sp := j.Spec
-	p := &runnerclient.JobPayload{
+	p := &runnerclient.JobPayload{DockerInDocker: dind,
 		ID: j.ID, Executor: j.Executor, Tags: j.Tags, Image: j.Image,
 		BeforeScript: sp.BeforeScript, Script: sp.Script, AfterScript: sp.AfterScript,
 		Variables: env.Vars, SecretValues: env.Secrets, CloneURL: env.CloneURL, Ref: env.Ref, SHA: env.SHA,

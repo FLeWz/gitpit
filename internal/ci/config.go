@@ -77,6 +77,7 @@ type Job struct {
 	Parallel     int
 	Environment  string
 	Executor     string
+	RegistryPush []RegistryPush // Gitpit extension: publish an image tar from this job's artifacts
 	Line         int
 
 	hasBeforeScript, hasAfterScript bool
@@ -375,6 +376,8 @@ func (p *parser) job(name string, ps []kv, line int) *Job {
 			}
 		case "environment":
 			j.Environment = p.str(v, k)
+		case "registry_push":
+			j.RegistryPush = p.registryPush(v, k)
 		case "executor":
 			j.Executor = p.str(v, k)
 			if !oneOf(j.Executor, "docker", "vm") {
@@ -383,6 +386,9 @@ func (p *parser) job(name string, ps []kv, line int) *Job {
 		default:
 			p.fail(e.k, k, "unknown keyword")
 		}
+	}
+	if len(j.RegistryPush) > 0 && len(j.Artifacts.Paths) == 0 {
+		p.errs = append(p.errs, &Error{File: p.file, Key: "registry_push", Line: line, Msg: "registry_push needs artifacts:paths with the image tar (job " + name + ")"})
 	}
 	if j.Executor == "vm" && len(j.Services) > 0 {
 		p.errs = append(p.errs, &Error{File: p.file, Key: "services", Line: line, Msg: "services are only supported by the docker executor (job " + name + ")"})

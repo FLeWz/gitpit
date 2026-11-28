@@ -118,6 +118,10 @@ func activeTab(rest string) string {
 		return "issues"
 	case "merge_requests":
 		return "mrs"
+	case "releases":
+		return "releases"
+	case "packages":
+		return "packages"
 	case "pipelines", "jobs", "ci":
 		return "pipelines"
 	case "search":

@@ -81,6 +81,7 @@ Anonymous merge requests never start a pipeline automatically. A user with write
 | `parallel` | Integer N: runs N copies named `name 1/N` ... `name N/N` with `CI_NODE_INDEX` and `CI_NODE_TOTAL`. |
 | `environment` | Environment name, shown in the UI only. |
 | `executor` | **Gitpit extension:** `docker` (default) or `vm`. |
+| `registry_push` | **Gitpit extension:** `{artifact: image.tar, image: [sub/path][:tag]}` or a list. After the job succeeds the server imports the `docker save` / OCI tar from the job's artifacts into this repo's container registry (default tag `$CI_COMMIT_SHORT_SHA`). Needs `artifacts: paths`. Failures are written to the job log. |
 | `extends` | Inherit from a hidden job or another job. The child's keys replace the parent's; `variables` are merged key by key. |
 
 Jobs whose name starts with `.` are hidden: they are never run and only serve as templates for `extends`.
@@ -101,9 +102,9 @@ rules:
 
 ## Predefined variables
 
-`CI`, `CI_PIPELINE_ID`, `CI_PIPELINE_SOURCE`, `CI_JOB_ID`, `CI_JOB_NAME`, `CI_JOB_STAGE`, `CI_JOB_TOKEN`, `CI_COMMIT_SHA`, `CI_COMMIT_SHORT_SHA`, `CI_COMMIT_BRANCH`, `CI_COMMIT_TAG`, `CI_COMMIT_REF_NAME`, `CI_COMMIT_MESSAGE`, `CI_DEFAULT_BRANCH`, `CI_PROJECT_NAME`, `CI_PROJECT_PATH`, `CI_PROJECT_DIR`, `CI_REPOSITORY_URL` (includes the job token), `CI_SERVER_URL`, `CI_MERGE_REQUEST_IID`, `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`, `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`, `CI_NODE_INDEX`, `CI_NODE_TOTAL`.
+`CI`, `CI_PIPELINE_ID`, `CI_PIPELINE_SOURCE`, `CI_JOB_ID`, `CI_JOB_NAME`, `CI_JOB_STAGE`, `CI_JOB_TOKEN`, `CI_COMMIT_SHA`, `CI_COMMIT_SHORT_SHA`, `CI_COMMIT_BRANCH`, `CI_COMMIT_TAG`, `CI_COMMIT_REF_NAME`, `CI_COMMIT_MESSAGE`, `CI_DEFAULT_BRANCH`, `CI_PROJECT_NAME`, `CI_PROJECT_PATH`, `CI_PROJECT_DIR`, `CI_REPOSITORY_URL` (includes the job token), `CI_SERVER_URL`, `CI_MERGE_REQUEST_IID`, `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`, `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`, `CI_NODE_INDEX`, `CI_NODE_TOTAL`, `CI_REGISTRY`, `CI_REGISTRY_IMAGE`, `CI_REGISTRY_USER`, `CI_REGISTRY_PASSWORD`.
 
-`CI_JOB_TOKEN` is valid only while the job runs and can only fetch this repository.
+`CI_JOB_TOKEN` is valid only while the job runs and can only fetch this repository (`git push` is refused) and pull/push the container images of this repository. `CI_REGISTRY_PASSWORD` is the same token (masked in logs); `CI_REGISTRY_IMAGE` is `host/owner/repo` in lowercase, e.g. `docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY`.
 
 ## Secrets: CI variables
 
@@ -113,6 +114,20 @@ Repository admins add variables under **Settings → CI**:
 - **Protected**: only available to pipelines on the default branch or on a protected branch.
 
 Values are stored encrypted.
+
+## Releases
+
+A tag pipeline can attach files to the release of its tag (create the release first, as a draft if a person should publish it). Put a personal access token with `repo:write` in a **masked** CI variable and upload with curl:
+
+```yaml
+release:
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  script:
+    - curl -fsS -u "$RELEASE_USER:$RELEASE_TOKEN" -F "file=@app" "$CI_SERVER_URL/$CI_PROJECT_PATH/releases/tag/$CI_COMMIT_TAG/assets"
+```
+
+`CI_JOB_TOKEN` cannot upload. See `docs/RELEASES.md`.
 
 ## Runners and executors
 

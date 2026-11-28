@@ -28,6 +28,21 @@ git sends credentials only after a 401. When a repo allows anonymous MRs, a plai
 ref therefore gets a 401 and retries with credentials (works for pushes under http.postBuffer, 1 MB). For larger
 pushes use `git -c http.proactiveAuth=basic push` (git >= 2.46) or SSH.
 
+## Container registry behind Nginx Proxy Manager
+Gitpit serves a Docker/OCI registry at `/v2/` on the same port (docs/REGISTRY.md). Pushes stream multi-GB layers, so in the NPM proxy host (*Advanced* box) set:
+
+```
+client_max_body_size 0;
+proxy_request_buffering off;
+proxy_buffering off;
+proxy_connect_timeout 60s;
+proxy_send_timeout 3600s;
+proxy_read_timeout 3600s;
+send_timeout 3600s;
+chunked_transfer_encoding on;
+```
+Terminate TLS at the proxy (docker only allows plain http for 127.0.0.0/8) and set `GITPIT_TRUSTED_PROXIES`. Image bytes live in `/data/registry`; the optional per-repo quota is the admin setting `registry_quota_mb`.
+
 ## Isolated trial run
 `docker compose -p gitpit-e2e -f docker/docker-compose.yml -f override.yml up -d` with an override that remaps
 `ports` to `127.0.0.1:13000:3000` / `127.0.0.1:12222:2222` keeps it apart from anything else on the host.

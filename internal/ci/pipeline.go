@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"gitpit/internal/git"
+	"gitpit/internal/registry"
 	"gitpit/internal/repo"
 	"gitpit/internal/user"
 )
@@ -164,6 +165,8 @@ func (s *Store) planVars(ctx context.Context, tx pgx.Tx, np NewPipeline, p *Pipe
 		"CI_PROJECT_DIR": "/builds/" + r.Owner + "/" + r.Name, "CI_SERVER_URL": strings.TrimRight(s.BaseURL, "/"),
 		"CI_JOB_ID": placeholder("CI_JOB_ID"), "CI_JOB_TOKEN": placeholder("CI_JOB_TOKEN"),
 		"CI_REPOSITORY_URL": placeholder("CI_REPOSITORY_URL"),
+		"CI_REGISTRY":       registryHost(s.BaseURL), "CI_REGISTRY_IMAGE": registryHost(s.BaseURL) + "/" + strings.ToLower(r.Owner+"/"+r.Name),
+		"CI_REGISTRY_USER": registry.CIUser, "CI_REGISTRY_PASSWORD": placeholder("CI_JOB_TOKEN"),
 	}
 	switch {
 	case strings.HasPrefix(np.Ref, "refs/heads/"):
@@ -189,7 +192,7 @@ func insertJob(ctx context.Context, tx pgx.Tx, p *Pipeline, pj PlannedJob) error
 	}
 	spec := JobSpec{Script: pj.Script, BeforeScript: pj.BeforeScript, AfterScript: pj.AfterScript, Variables: pj.Variables,
 		Services: pj.Services, CacheKey: pj.Cache.Key, CachePaths: pj.Cache.Paths, ArtifactPaths: pj.Artifacts.Paths,
-		ArtifactExpire: pj.Artifacts.ExpireIn, ArtifactWhen: pj.Artifacts.When, Environment: pj.Environment}
+		ArtifactExpire: pj.Artifacts.ExpireIn, ArtifactWhen: pj.Artifacts.When, Environment: pj.Environment, RegistryPush: pj.RegistryPush}
 	timeout := int(pj.Timeout.Seconds())
 	if timeout <= 0 {
 		timeout = 3600

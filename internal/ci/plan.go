@@ -29,7 +29,8 @@ type PlannedJob struct {
 	Cache        Cache
 	Services     []string
 	Environment  string
-	Executor     string // docker | vm
+	Executor     string         // docker | vm
+	RegistryPush []RegistryPush // variables expanded, default tag $CI_COMMIT_SHORT_SHA applied
 }
 
 func expand(s string, vars map[string]string) string {
@@ -174,6 +175,9 @@ func BuildPlan(cfg *Config, vars map[string]string, changedFiles []string) ([]Pl
 				pj.AfterScript = j.AfterScript
 			}
 			pj.Artifacts.Paths = expandAll(j.Artifacts.Paths, jv)
+			for _, rp := range j.RegistryPush {
+				pj.RegistryPush = append(pj.RegistryPush, rp.expand(jv))
+			}
 			pj.Cache.Key = expand(j.Cache.Key, jv)
 			pj.Cache.Paths = expandAll(j.Cache.Paths, jv)
 			if j.Needs != nil {

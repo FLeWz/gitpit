@@ -31,6 +31,8 @@
 <a class="UnderlineNav-item{{if eq $t "code"}} selected{{end}}" href="{{$b}}"{{if eq $t "code"}} aria-current="page"{{end}}>{{icon "code"}} Code</a>
 {{if .IssuesEnabled}}<a class="UnderlineNav-item{{if eq $t "issues"}} selected{{end}}" href="{{$b}}/issues"{{if eq $t "issues"}} aria-current="page"{{end}}>{{icon "issue-opened"}} Issues <span class="Counter">{{.OpenIssues}}</span></a>{{end}}
 {{if .MergeRequestsEnabled}}<a class="UnderlineNav-item{{if eq $t "mrs"}} selected{{end}}" href="{{$b}}/merge_requests"{{if eq $t "mrs"}} aria-current="page"{{end}}>{{icon "git-pull-request"}} Merge requests <span class="Counter">{{.OpenMRs}}</span></a>{{end}}
+<a class="UnderlineNav-item{{if eq $t "releases"}} selected{{end}}" href="{{$b}}/releases"{{if eq $t "releases"}} aria-current="page"{{end}}>{{icon "tag"}} Releases <span class="Counter">{{.Releases}}</span></a>
+<a class="UnderlineNav-item{{if eq $t "packages"}} selected{{end}}" href="{{$b}}/packages"{{if eq $t "packages"}} aria-current="page"{{end}}>{{icon "package"}} Packages</a>
 <a class="UnderlineNav-item{{if eq $t "pipelines"}} selected{{end}}" href="{{$b}}/pipelines"{{if eq $t "pipelines"}} aria-current="page"{{end}}>{{icon "play"}} Pipelines</a>
 <a class="UnderlineNav-item{{if eq $t "search"}} selected{{end}}" href="{{$b}}/search"{{if eq $t "search"}} aria-current="page"{{end}}>{{icon "search"}} Search</a>
 {{if .ViewerAdmin}}<a class="UnderlineNav-item{{if eq $t "settings"}} selected{{end}}" href="{{$b}}/settings"{{if eq $t "settings"}} aria-current="page"{{end}}>{{icon "gear"}} Settings</a>{{end}}</div></nav>

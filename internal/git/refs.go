@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"regexp"
 	"strconv"
 )
 
@@ -45,3 +47,17 @@ func (r Repo) CommitsBetween(ctx context.Context, base, head string, limit int) 
 	}
 	return parseCommits(b), nil
 }
+
+// Archive streams `git archive` of the commit sha (format "zip" or "tar.gz") with every entry under prefix
+// (e.g. "repo-v1/"). sha must be a resolved object id (ResolveRef), so it cannot be read as an option.
+func (r Repo) Archive(ctx context.Context, format, prefix, sha string) (io.ReadCloser, error) {
+	if format != "zip" && format != "tar.gz" {
+		return nil, fmt.Errorf("%w: archive format %q", ErrInvalid, format)
+	}
+	if hasCtl(prefix) || !shaRe.MatchString(sha) {
+		return nil, fmt.Errorf("%w: archive %q %q", ErrInvalid, prefix, sha)
+	}
+	return r.start(ctx, nil, "archive", "--format="+format, "--prefix="+prefix, sha)
+}
+
+var shaRe = regexp.MustCompile(`^[0-9a-f]{40,64}$`)

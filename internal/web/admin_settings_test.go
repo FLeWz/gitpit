@@ -34,7 +34,7 @@ func TestAdminSettingsAndStats(t *testing.T) {
 		t.Fatalf("settings page: %d", w.Code)
 	}
 	form := url.Values{"allow_anonymous_read": {"on"}, "anon_mr_max_push_bytes": {"2048"}, "anon_mr_max_per_ip_hour": {"3"},
-		"anon_mr_max_open_per_repo": {"7"}, "ci_retention_days": {"0"}, "ci_job_memory_mb": {"512"}, "ci_job_cpus": {"1"}}
+		"anon_mr_max_open_per_repo": {"7"}, "ci_retention_days": {"0"}, "ci_job_memory_mb": {"512"}, "ci_job_cpus": {"1"}, "registry_quota_mb": {"5"}}
 	if w := c.post("/admin/settings", form); w.Code != 422 {
 		t.Fatalf("invalid retention: %d", w.Code)
 	}
@@ -43,7 +43,7 @@ func TestAdminSettingsAndStats(t *testing.T) {
 		t.Fatalf("save: %d", w.Code)
 	}
 	got, _ := settings.Get(t.Context(), pool)
-	if !got.AllowAnonymousRead || got.AllowAnonymousMRs || got.CIRetentionDays != 14 || got.AnonMaxOpenPerRepo != 7 {
+	if !got.AllowAnonymousRead || got.AllowAnonymousMRs || got.CIRetentionDays != 14 || got.AnonMaxOpenPerRepo != 7 || got.RegistryQuotaMB != 5 {
 		t.Fatalf("saved: %+v", got)
 	}
 	form.Set("ci_job_cpus", "abc")

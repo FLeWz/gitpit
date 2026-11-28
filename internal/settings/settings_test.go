@@ -15,7 +15,7 @@ func TestRoundtripAndValidation(t *testing.T) {
 		t.Fatalf("defaults: %+v %v", got, err)
 	}
 	in := Defaults()
-	in.AllowAnonymousMRs, in.VMAllowTCG, in.CIRetentionDays, in.CIJobCPUs = true, true, 30, 4
+	in.AllowAnonymousMRs, in.VMAllowTCG, in.CIRetentionDays, in.CIJobCPUs, in.RegistryQuotaMB = true, true, 30, 4, 500
 	if err := Save(ctx, pool, in); err != nil {
 		t.Fatal(err)
 	}
@@ -28,6 +28,11 @@ func TestRoundtripAndValidation(t *testing.T) {
 		t.Fatalf("ci_retention_days=%q", v)
 	}
 	bad := in
+	bad.RegistryQuotaMB = -1
+	if bad.Validate() == nil {
+		t.Fatal("negative quota accepted")
+	}
+	bad = in
 	bad.CIRetentionDays = 0
 	if Save(ctx, pool, bad) == nil {
 		t.Fatal("zero retention accepted")

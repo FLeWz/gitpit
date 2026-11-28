@@ -291,6 +291,9 @@ func (s *Store) ReportStatus(ctx context.Context, runnerID, jobID int64, status 
 		return false, err
 	}
 	s.forgetSecrets(jobID)
+	if status == Success && s.Registry != nil {
+		go s.publishImages(context.WithoutCancel(ctx), jobID)
+	}
 	return cancel, s.Eval(ctx, pid)
 }
 

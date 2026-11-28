@@ -1,0 +1,23 @@
+{{define "content"}}{{$r := .Data.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<div class="Subhead"><h2 class="Subhead-heading">Packages</h2><div class="Subhead-actions"><span class="color-fg-muted f6">Registry <code>{{.Data.Host}}</code> · {{humanBytes .Data.Used}} used</span></div></div>
+{{if .Data.Images}}<div class="Box">
+{{range .Data.Images}}<div class="Box-row">
+<div class="d-flex flex-items-center flex-wrap gap-2">{{icon "package"}}<a class="Link--primary text-bold" href="/{{$r.Owner}}/{{$r.Name}}/packages/{{.Slug}}">{{if .Path}}{{.Path}}{{else}}{{$r.Name}}{{end}}</a>
+<span class="Counter">{{len .Tags}}</span><span class="color-fg-muted f6 ml-auto">pushed {{ago .Updated}}</span></div>
+<div class="mt-2">{{range .Tags}}<span class="Label Label--secondary mr-1" title="{{.Digest}}">{{.Tag}} <code>{{slice .Digest 7 19}}</code></span>{{end}}</div>
+{{$n := .Name}}{{with index .Tags 0}}<div class="d-flex mt-2"><input class="form-control input-sm flex-auto text-mono" readonly value="docker pull {{$n}}:{{.Tag}}" aria-label="docker pull command"><button type="button" class="btn btn-sm ml-1" data-copy-val="docker pull {{$n}}:{{.Tag}}" aria-label="Copy docker pull command">{{icon "copy"}}</button></div>{{end}}
+</div>{{end}}</div>
+{{else}}<div class="blankslate">{{icon "package" 24}}<h3>No container images yet</h3>
+<p>Push images to this repository's registry <code>{{.Data.Host}}</code>.</p></div>{{end}}
+<div class="Box mt-4"><div class="Box-header"><h3 class="Box-title">{{icon "terminal"}} Push an image</h3></div><div class="Box-body">
+<pre class="text-mono f6">docker login {{.Data.Host}}          # username + personal access token (repo:write) or your password
+docker tag myimage {{.Data.Base}}:latest
+docker push {{.Data.Base}}:latest</pre>
+<p class="color-fg-muted f6">More images in the same repository: <code>{{.Data.Base}}/<em>name</em>:tag</code> (lowercase). In CI:</p>
+<pre class="text-mono f6">build:
+  image: docker:27            # needs Docker-in-docker enabled by an admin (Settings → CI)
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"</pre>
+<p class="color-fg-muted f6 mb-0">Details: docs/REGISTRY.md</p></div></div>{{end}}

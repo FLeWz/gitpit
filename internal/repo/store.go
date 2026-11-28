@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -76,11 +77,12 @@ func (s *Store) GetByID(ctx context.Context, viewer *user.User, id int64) (*Repo
 	return scan(s.DB.QueryRow(ctx, `SELECT `+cols+from+` WHERE r.id=$2`, viewerID(viewer), id), viewerID(viewer))
 }
 
-// LoadHeader fills the repo-tab fields (open issue/MR counts) in one query.
+// LoadHeader fills the repo-tab fields (open issue/MR counts, published releases) in one query.
 func (s *Store) LoadHeader(ctx context.Context, rp *Repo) error {
 	return s.DB.QueryRow(ctx, `SELECT
 		(SELECT count(*) FROM issues WHERE repo_id=$1 AND state='open'),
-		(SELECT count(*) FROM merge_requests WHERE repo_id=$1 AND state='open')`, rp.ID).Scan(&rp.OpenIssues, &rp.OpenMRs)
+		(SELECT count(*) FROM merge_requests WHERE repo_id=$1 AND state='open'),
+		(SELECT count(*) FROM releases WHERE repo_id=$1 AND NOT draft)`, rp.ID).Scan(&rp.OpenIssues, &rp.OpenMRs, &rp.Releases)
 }
 
 type ListOpts struct {
@@ -330,6 +332,9 @@ func (s *Store) Delete(ctx context.Context, r *Repo) error {
 	}
 	if err := os.RemoveAll(s.Dir(r)); err != nil {
 		return fmt.Errorf("remove repo dir: %w", err)
+	}
+	if err := os.RemoveAll(filepath.Join(s.Root, "releases", strconv.FormatInt(r.ID, 10))); err != nil { // release assets
+		return fmt.Errorf("remove release files: %w", err)
 	}
 	return nil
 }

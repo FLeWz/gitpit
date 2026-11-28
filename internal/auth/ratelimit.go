@@ -47,3 +47,13 @@ func (l *Limiter) Allow(key string) bool {
 	b.tokens--
 	return true
 }
+
+// Refund gives back one token taken by Allow (for attempts that turned out to be legitimate,
+// e.g. a docker client that sends its password with every request).
+func (l *Limiter) Refund(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if b := l.m[key]; b != nil {
+		b.tokens = min(l.burst, b.tokens+1)
+	}
+}

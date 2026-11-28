@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"embed"
+	"errors"
 	"html/template"
 	"io/fs"
 	"log/slog"
@@ -21,6 +22,8 @@ import (
 	"gitpit/internal/codenav"
 	"gitpit/internal/config"
 	"gitpit/internal/githttp"
+	"gitpit/internal/registry"
+	"gitpit/internal/release"
 	"gitpit/internal/repo"
 	"gitpit/internal/user"
 )
@@ -54,11 +57,13 @@ type Server struct {
 	// Repos is the repo store. RepoMux serves /<owner>/<repo>/<rest>: register routes
 	// relative to the repo ("GET /tree/{ref}/{path...}"); the handler gets the repo
 	// via RepoFrom(r), already checked for Read access (see repo.go).
-	Repos   *repo.Store
-	Codenav *codenav.Store // symbol index + code search; main runs its worker (Codenav.Run)
-	CI      *ci.Store      // set by main (needs the resolved secret); nil in tests that do not need CI
-	RepoMux *http.ServeMux
-	git     http.Handler // /<owner>/<repo>.git/...
+	Repos    *repo.Store
+	Codenav  *codenav.Store // symbol index + code search; main runs its worker (Codenav.Run)
+	Releases *release.Store
+	CI       *ci.Store        // set by main (needs the resolved secret); nil in tests that do not need CI
+	Registry *registry.Server // /v2/ image registry; main runs Registry.Run and wires CI.Registry
+	RepoMux  *http.ServeMux
+	git      http.Handler // /<owner>/<repo>.git/...
 }
 
 // Page is the data every layout-based template receives.
@@ -77,11 +82,22 @@ func NewServer(pool *pgxpool.Pool, o Options) *Server {
 		limit: auth.NewLimiter(1.0/3, 10), RepoMux: http.NewServeMux(),
 		Repos: &repo.Store{DB: pool, Root: o.DataDir, ImportAllowPrivate: o.ImportAllowPrivate}}
 	s.Codenav = codenav.NewStore(pool, s.Repos)
+	s.Releases = &release.Store{DB: pool, Repos: s.Repos, Root: o.DataDir}
 	gh, err := githttp.New(s.Repos)
 	if err != nil {
 		panic(err) // git is a hard runtime dependency
 	}
 	gh.Trusted, s.git = o.TrustedProxies, gh
+	s.Registry = registry.New(s.Repos)
+	s.Registry.Trusted = o.TrustedProxies
+	s.Registry.JobToken = func(ctx context.Context, tok string) (int64, bool, error) {
+		id, untrusted, err := ci.JobTokenInfo(ctx, pool, tok)
+		if errors.Is(err, ci.ErrBadToken) {
+			err = registry.ErrBadToken
+		}
+		return id, untrusted, err
+	}
+	s.Mux.Handle("/v2/", s.Registry) // docker clients cannot use cookies/CSRF: Basic auth inside the handler
 	files, _ := fs.Glob(assets, "templates/*.html")
 	for _, f := range files {
 		if path.Base(f) == "layout.html" {
@@ -103,16 +119,18 @@ func NewServer(pool *pgxpool.Pool, o Options) *Server {
 	s.repoRoutes()
 	s.issueRoutes()
 	s.mrRoutes()
+	s.releaseRoutes()
 	s.codenavRoutes()
 	s.Mux.HandleFunc("GET /search", s.globalSearch)
 	s.adminSettingsRoutes()
 	s.pipelineRoutes()
+	s.packageRoutes()
 	return s
 }
 
 // Handler is the full stack: security headers -> session/CSRF -> mux.
 func (s *Server) Handler() http.Handler {
-	return securityHeaders(auth.Middleware(s.Pool, s.secure())(s.Mux))
+	return securityHeaders(s.releaseGate(auth.Middleware(s.Pool, s.secure())(s.Mux)))
 }
 
 func (s *Server) secure() bool { return strings.HasPrefix(s.Opts.BaseURL, "https://") }
