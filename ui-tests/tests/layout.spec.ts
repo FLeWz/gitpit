@@ -67,15 +67,16 @@ for (const scheme of ['light', 'dark'] as const) for (const vp of sizes) {
         const e = await page.evaluate(() => {
           const px = (s: string) => parseFloat(s) || 0;
           const m = document.querySelector('main')!, cs = getComputedStyle(m), mr = m.getBoundingClientRect();
+          const rm = document.querySelector('#railgrid:not(.rail-off) #reporail') && getComputedStyle(document.querySelector('#reporail')!).display !== 'none' ? document.querySelector('.rail-main')!.getBoundingClientRect().left : null; // rail widens the left inset of the tabs
           const items = [...document.querySelectorAll('.Header > .Header-item')].map(x => x.getBoundingClientRect()).filter(r => r.width);
           const tabs = document.querySelector('nav.UnderlineNav')?.getBoundingClientRect();
           return { ml: mr.left + px(cs.paddingLeft), mr: mr.right - px(cs.paddingRight), hl: items[0].left, hr: items[items.length - 1].right,
-            tl: tabs?.left, tr: tabs?.right, ful: document.querySelector('.Header-item')!.getBoundingClientRect().left };
+            tl: tabs?.left, tr: tabs?.right, rm, ful: document.querySelector('.Header-item')!.getBoundingClientRect().left };
         });
         const near = (a: number, b: number) => Math.abs(a - b) <= 1;
         if (!near(e.hl, e.ml)) bad.push(`${name}: header left ${e.hl} != main left ${e.ml}`);
         if (!near(e.hr, e.mr)) bad.push(`${name}: header right ${e.hr} != main right ${e.mr}`);
-        if (e.tl !== undefined && (!near(e.tl, e.ml) || !near(e.tr!, e.mr))) bad.push(`${name}: repo tabs ${e.tl}-${e.tr} != main ${e.ml}-${e.mr}`);
+        if (e.tl !== undefined && (!near(e.tl, e.rm ?? e.ml) || !near(e.tr!, e.mr))) bad.push(`${name}: repo tabs ${e.tl}-${e.tr} != main ${e.ml}-${e.mr}`);
       }
       expect(bad).toEqual([]);
     });

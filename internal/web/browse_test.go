@@ -105,6 +105,9 @@ func TestBrowse(t *testing.T) {
 	}
 	// blob: highlighted, anchors, raw/blame links
 	p := get(a, "/alice/proj/blob/main/src/main.go", 200)
+	if !strings.Contains(p, `data-pane="repos"`) || !strings.Contains(p, `id="ft-repos"`) || strings.Contains(p, `id="reporail"`) {
+		t.Fatal("blob page: Files|Repositories tabs in the tree pane, no second left column")
+	}
 	for _, want := range []string{`id="L3"`, `href="#L3"`, `class="kd"`, "/alice/proj/raw/main/src/main.go", "/alice/proj/blame/main/src/main.go"} {
 		if !strings.Contains(p, want) {
 			t.Errorf("blob misses %q", want)

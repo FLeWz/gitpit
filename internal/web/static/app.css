@@ -138,3 +138,16 @@ a.sym{color:inherit;cursor:pointer;text-decoration:none;border-radius:3px}a.sym:
 .lang-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
 .repo-main,.repo-side{min-width:0}
 @media(min-width:1012px){.repo-grid{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:24px;align-items:start}.repo-side{margin-top:0}}
+
+/* repositories rail (docs/UI.md): >=1280px a 260px left column, below it a drawer opened by #rail-toggle; the blob page shows the list as a tab of its file-tree pane */
+.rail-pane{display:none}.rail-main{min-width:0}
+.rail-pane,.rail-pane-tab{font-size:13px}
+.rail-pane .ft-head{top:0}.rail-pane-tab .ft-head,.ft-tabs~#ft-files .ft-head{top:37px}
+@media(min-width:1280px){.rail-grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}.rail-pane{display:block;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;border:1px solid var(--borderColor-default);border-radius:6px;background:var(--bgColor-default)}.rail-grid.rail-off{grid-template-columns:minmax(0,1fr)}.rail-grid.rail-off .rail-pane{display:none}}
+@media(max-width:1279px){.rail-grid.rail-on .rail-pane{display:block;max-height:50vh;overflow:auto;margin-bottom:16px;border:1px solid var(--borderColor-default);border-radius:6px}}
+.rail-h{display:flex;align-items:center;gap:6px;margin:0;padding:6px 8px;font-size:12px;font-weight:600;color:var(--fgColor-muted);cursor:default;list-style:none}
+summary.rail-h{cursor:pointer}summary.rail-h::-webkit-details-marker{display:none}details[open]>summary.rail-h .octicon-chevron-right{transform:rotate(90deg)}
+.rail-row{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 14px;color:var(--fgColor-default);text-decoration:none}.rail-row .octicon{flex:none;color:var(--fgColor-muted)}.rail-row:hover{background:var(--bgColor-muted);text-decoration:none}
+.rail-row.rail-cur{background:var(--bgColor-accent-muted);font-weight:600}.rail-row[hidden],.rail-group[hidden]{display:none}
+.ft-tabs{display:flex;gap:4px;height:37px;box-sizing:border-box;padding:0 8px;position:sticky;top:0;z-index:2;background:var(--bgColor-default);border-bottom:1px solid var(--borderColor-muted)}
+.ft-tab{padding:0 8px;font-size:13px;font-weight:400;color:var(--fgColor-muted);background:none;border:0;border-bottom:2px solid transparent;border-radius:0;cursor:pointer}.ft-tab.selected{color:var(--fgColor-default);font-weight:600;border-bottom-color:var(--borderColor-accent-emphasis)}

@@ -134,3 +134,37 @@ document.addEventListener('click', async e => {
     e.preventDefault(); input.focus(); input.select();
   });
 })();
+
+// repositories rail: toggle (header button; >=1280px pref in localStorage gp-repos, narrower = session drawer), filter, blob-page Files|Repositories tabs (gp-leftpane)
+(() => {
+  const filter = (root, q) => {
+    q = q.trim().toLowerCase(); let any = false;
+    root.querySelectorAll('.rail-group').forEach(g => {
+      let n = 0;
+      g.querySelectorAll('.rail-row').forEach(a => { const m = !q || a.dataset.q.toLowerCase().includes(q); a.hidden = !m; n += m; });
+      g.hidden = !n; any ||= !!n;
+      if (q && n && g.tagName === 'DETAILS') g.open = true;
+    });
+    root.querySelector('.rail-empty').hidden = any;
+  };
+  document.querySelectorAll('.rail-filter').forEach(i => i.addEventListener('input', () => filter(i.closest('#reporail,#ft-repos'), i.value)));
+  const grid = document.getElementById('railgrid'), tog = document.getElementById('rail-toggle');
+  if (grid && tog) {
+    const wide = matchMedia('(min-width:1280px)');
+    const sync = () => tog.setAttribute('aria-expanded', wide.matches ? !grid.classList.contains('rail-off') : grid.classList.contains('rail-on'));
+    if (localStorage.getItem('gp-repos') === '0') grid.classList.add('rail-off');
+    sync(); wide.addEventListener('change', sync);
+    tog.addEventListener('click', () => {
+      if (wide.matches) localStorage.setItem('gp-repos', grid.classList.toggle('rail-off') ? '0' : '1');
+      else grid.classList.toggle('rail-on');
+      sync();
+    });
+  }
+  const tabs = document.querySelectorAll('.ft-tab');
+  const pick = p => tabs.forEach(t => {
+    const on = t.dataset.pane === p; t.classList.toggle('selected', on); t.setAttribute('aria-selected', on);
+    document.getElementById('ft-' + t.dataset.pane).hidden = !on;
+  });
+  tabs.forEach(t => t.addEventListener('click', () => { pick(t.dataset.pane); localStorage.setItem('gp-leftpane', t.dataset.pane); }));
+  if (tabs.length) pick(localStorage.getItem('gp-leftpane') === 'repos' ? 'repos' : 'files');
+})();

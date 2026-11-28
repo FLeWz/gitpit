@@ -69,9 +69,11 @@ type Server struct {
 // Page is the data every layout-based template receives.
 type Page struct {
 	Title, Error, Flash string
-	Wide                bool   // full-width main (blob page)
-	ErrPage             bool   // error pages render Error themselves (no flash banner)
-	Active              string // settings sidebar entry
+	Wide                bool      // full-width main (blob page)
+	Rail                bool      // repositories rail (set by Render for repo pages; the dashboard sets it)
+	RailData            *railData // filled by Render when Rail
+	ErrPage             bool      // error pages render Error themselves (no flash banner)
+	Active              string    // settings sidebar entry
 	Data                any
 	User                *user.User // filled by Render
 	CSRF                string     // filled by Render
@@ -152,6 +154,13 @@ func (s *Server) Render(w http.ResponseWriter, r *http.Request, status int, name
 	p.Active = strings.TrimPrefix(name, "settings_")
 	if sess := auth.SessionFrom(r.Context()); sess != nil {
 		p.CSRF = sess.CSRF
+	}
+	if (p.Rail || RepoFrom(r) != nil) && !p.ErrPage {
+		var err error
+		if p.RailData, err = s.loadRail(r, RepoFrom(r)); err != nil {
+			slog.Error("rail", "err", err) // the page still works without it
+		}
+		p.Rail = p.RailData != nil
 	}
 	var buf bytes.Buffer
 	if err := s.pages[name].ExecuteTemplate(&buf, "layout", p); err != nil {

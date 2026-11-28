@@ -123,6 +123,30 @@ func (s *Store) ListForUser(ctx context.Context, viewer *user.User, ownerID int6
 	return out, rows.Err()
 }
 
+// ListVisible returns up to limit repos of ALL owners that viewer may read (most recently pushed first), in one query.
+// It fetches limit+1 rows so the caller can tell whether more exist.
+func (s *Store) ListVisible(ctx context.Context, viewer *user.User, limit int) ([]*Repo, error) {
+	v := viewerID(viewer)
+	rows, err := s.DB.Query(ctx, `SELECT `+cols+from+`
+		WHERE r.visibility='public' OR $2 OR r.owner_id=$1 OR c.user_id IS NOT NULL
+		ORDER BY COALESCE(r.pushed_at, r.updated_at) DESC, r.id LIMIT $3`, v, viewer != nil && viewer.IsAdmin(), limit+1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*Repo
+	for rows.Next() {
+		r, err := scan(rows, v)
+		if err != nil {
+			return nil, err
+		}
+		if Can(viewer, r, Read) { // SQL is a prefilter; Can decides (e.g. anonymous, disabled users)
+			out = append(out, r)
+		}
+	}
+	return out, rows.Err()
+}
+
 type CreateOpts struct {
 	Description   string
 	Visibility    string // default private

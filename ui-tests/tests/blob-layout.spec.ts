@@ -68,7 +68,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page).toHaveURL(/blob\/main\/backend\/app\/models\/docx_hf\.py$/);
       await expect(tree.locator('a.ft-cur')).toHaveText('docx_hf.py');
       // dirs first
-      const names = await tree.locator('> ul > li > *').evaluateAll(els => els.map(e => e.tagName));
+      const names = await tree.locator('#ft-files > ul > li > *').evaluateAll(els => els.map(e => e.tagName));
       expect(names.join(',').replace(/(DETAILS,)+/, 'D,')).toMatch(/^D,/);
       // filter
       await tree.locator('#ft-filter').fill('router');

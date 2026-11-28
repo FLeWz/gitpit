@@ -49,7 +49,11 @@ func TestReposUI(t *testing.T) {
 		if w.Code != code {
 			t.Fatalf("GET %s: %d", path, w.Code)
 		}
-		return w.Body.String()
+		p := w.Body.String()
+		if i := strings.Index(p, `class="rail-main"`); i >= 0 {
+			p = p[i:] // the repositories rail lists other repos; these checks are about the page itself
+		}
+		return p
 	}
 	if p := body(a, "/", 200); !strings.Contains(p, "/alice/secret") || !strings.Contains(p, "/alice/open") {
 		t.Fatal("owner profile misses repos")

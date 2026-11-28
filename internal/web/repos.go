@@ -47,7 +47,7 @@ func (s *Server) profile(w http.ResponseWriter, r *http.Request, username string
 		return
 	}
 	initial, _ := utf8.DecodeRuneInString(strings.ToUpper(owner.Username))
-	s.Render(w, r, 200, "profile", Page{Title: owner.Username, Data: map[string]any{
+	s.Render(w, r, 200, "profile", Page{Rail: true, Title: owner.Username, Data: map[string]any{
 		"Owner": owner, "Initial": string(initial), "Repos": repos, "Opts": opts,
 		"Self": viewer != nil && viewer.ID == owner.ID,
 	}})

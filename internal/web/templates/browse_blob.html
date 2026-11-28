@@ -1,7 +1,7 @@
 {{define "content"}}{{template "browsenav" .Data}}
 <link rel="stylesheet" href="/static/chroma.css">
 <div class="blob-grid" id="blobgrid"{{if and (not .Data.Image) (not .Data.NoView) (not .Data.Markdown)}} data-nav="{{.Data.NavURL}}" data-ref="{{.Data.Ref}}" data-path="{{.Data.NavPath}}"{{end}}>
-<nav id="filetree" class="ft-pane" aria-label="File tree"><div class="ft-head"><input type="search" id="ft-filter" class="form-control input-sm width-full" placeholder="Filter files" aria-label="Filter files" autocomplete="off"></div>{{.Data.Tree}}</nav>
+<nav id="filetree" class="ft-pane" aria-label="File tree">{{if .RailData}}<div class="ft-tabs" role="tablist"><button type="button" role="tab" class="ft-tab selected" data-pane="files" aria-selected="true">Files</button><button type="button" role="tab" class="ft-tab" data-pane="repos" aria-selected="false">Repositories</button></div>{{end}}<div id="ft-files"><div class="ft-head"><input type="search" id="ft-filter" class="form-control input-sm width-full" placeholder="Filter files" aria-label="Filter files" autocomplete="off"></div>{{.Data.Tree}}</div>{{if .RailData}}<div id="ft-repos" class="rail-pane-tab" hidden>{{template "reporail" .RailData}}</div>{{end}}</nav>
 <div class="blob-main">
 <div class="d-flex flex-items-center flex-wrap gap-2 mb-3"><button type="button" id="ft-toggle" class="btn btn-sm" aria-controls="filetree" aria-expanded="true" aria-label="Toggle file tree">{{icon "three-bars"}}</button>{{template "refselect" .Data.RefSelect}}{{template "crumbs" .Data.Crumbs}}</div>
 <div class="Box">
