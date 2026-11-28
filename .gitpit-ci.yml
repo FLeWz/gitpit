@@ -1,0 +1,30 @@
+# Build and publish the Gitpit images whenever a tag is pushed (git tag v1.2.3 && git push origin v1.2.3).
+# Needs: docker runner, the repo's docker-in-docker switch on, and the registry enabled.
+workflow:
+  rules:
+    - if: '$CI_COMMIT_TAG'
+
+stages: [publish]
+
+default:
+  image: docker:27-cli
+
+server-image:
+  stage: publish
+  timeout: 30m
+  script:
+    - until docker info >/dev/null 2>&1; do sleep 1; done   # the dind service needs a few seconds
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -f docker/Dockerfile --target runtime -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG" -t "$CI_REGISTRY_IMAGE:latest" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+    - docker push "$CI_REGISTRY_IMAGE:latest"
+
+runner-image:
+  stage: publish
+  timeout: 30m
+  script:
+    - until docker info >/dev/null 2>&1; do sleep 1; done
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -f docker/Dockerfile --target runner -t "$CI_REGISTRY_IMAGE/runner:$CI_COMMIT_TAG" -t "$CI_REGISTRY_IMAGE/runner:latest" .
+    - docker push "$CI_REGISTRY_IMAGE/runner:$CI_COMMIT_TAG"
+    - docker push "$CI_REGISTRY_IMAGE/runner:latest"
