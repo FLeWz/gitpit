@@ -191,6 +191,7 @@ func (s *Server) repoHome(w http.ResponseWriter, r *http.Request) {
 	home := map[string]any{"Home": true, "Empty": len(b.refs) == 0, "HTTPURL": clone,
 		"SSHURL": "ssh://git@" + s.Opts.SSHHost + ":" + s.Opts.SSHPort + b.base + ".git"}
 	if len(b.refs) == 0 {
+		home["Side"] = b.sidebar(r, nil, "")
 		s.Render(w, r, 200, "browse_tree", Page{Title: rp.Owner + "/" + rp.Name, Data: b.page(r, "code", home)})
 		return
 	}
@@ -244,7 +245,9 @@ func (b *bctx) treeWith(w http.ResponseWriter, r *http.Request, extra map[string
 	if latest, err := b.g.Log(ctx, b.ref, b.path, 0, 1); err == nil && len(latest) == 1 {
 		d["Latest"] = latest[0]
 	}
+	var readmePath string
 	if rd, err := b.g.ReadmeFinder(ctx, b.ref, b.path); err == nil {
+		readmePath = rd
 		if rc, size, bin, err := b.g.Blob(ctx, b.ref, rd); err == nil {
 			data, _ := io.ReadAll(io.LimitReader(rc, 512<<10))
 			rc.Close()
@@ -255,6 +258,9 @@ func (b *bctx) treeWith(w http.ResponseWriter, r *http.Request, extra map[string
 	}
 	for k, v := range extra {
 		d[k] = v
+	}
+	if b.path == "" { // repo home and /tree/<ref> root get the About sidebar
+		d["Side"] = b.sidebar(r, es, readmePath)
 	}
 	title := b.rp.Owner + "/" + b.rp.Name
 	if b.path != "" {

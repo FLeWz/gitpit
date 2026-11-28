@@ -38,7 +38,7 @@ func (s *Store) Dir(r *Repo) string { return filepath.Join(s.Root, "repos", r.Ow
 // Git is a git.Repo handle for r.
 func (s *Store) Git(r *Repo) git.Repo { return git.Repo{Dir: s.Dir(r)} }
 
-const cols = `r.id, r.owner_id, o.username, r.name, r.description, r.visibility, r.default_branch, r.archived,
+const cols = `r.id, r.owner_id, o.username, r.name, r.description, r.website, r.topics, r.visibility, r.default_branch, r.archived,
 	r.merge_requests_enabled, r.issues_enabled, r.anonymous_merge_requests, r.anon_mr_moderation, r.mr_merge_strategy,
 	r.created_at, r.updated_at, r.pushed_at, r.import_status, r.import_error, COALESCE(c.level, ''),
 	COALESCE((SELECT value='true' FROM settings WHERE key='allow_anonymous_read'), false)`
@@ -49,7 +49,7 @@ const from = ` FROM repos r JOIN users o ON o.id=r.owner_id
 
 func scan(row pgx.Row, viewer int64) (*Repo, error) {
 	r := &Repo{CollabUserID: viewer}
-	err := row.Scan(&r.ID, &r.OwnerID, &r.Owner, &r.Name, &r.Description, &r.Visibility, &r.DefaultBranch, &r.Archived,
+	err := row.Scan(&r.ID, &r.OwnerID, &r.Owner, &r.Name, &r.Description, &r.Website, &r.Topics, &r.Visibility, &r.DefaultBranch, &r.Archived,
 		&r.MergeRequestsEnabled, &r.IssuesEnabled, &r.AnonymousMergeRequests, &r.AnonModeration, &r.MRMergeStrategy,
 		&r.CreatedAt, &r.UpdatedAt, &r.PushedAt, &r.ImportStatus, &r.ImportError, &r.CollabLevel, &r.AnonRead)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -416,6 +416,8 @@ func (s *Store) SetArchived(ctx context.Context, r *Repo, archived bool) error {
 
 type Settings struct {
 	Description          string
+	Website              string
+	Topics               []string
 	Visibility           string
 	DefaultBranch        string
 	MergeRequestsEnabled bool
@@ -431,6 +433,15 @@ func (s *Store) UpdateSettings(ctx context.Context, r *Repo, st Settings) error 
 	}
 	if err := checkDescription(st.Description); err != nil {
 		return err
+	}
+	if err := ValidWebsite(st.Website); err != nil {
+		return err
+	}
+	if st.Topics == nil {
+		st.Topics = []string{}
+	}
+	if len(st.Topics) > MaxTopics || slices.ContainsFunc(st.Topics, func(t string) bool { return !TopicRe.MatchString(t) }) {
+		return user.InvalidError("invalid topics")
 	}
 	if !slices.Contains([]string{"merge", "squash", "rebase"}, st.MRMergeStrategy) {
 		return user.InvalidError("merge strategy must be merge, squash or rebase")
@@ -458,12 +469,13 @@ func (s *Store) UpdateSettings(ctx context.Context, r *Repo, st Settings) error 
 		}
 	}
 	_, err := s.DB.Exec(ctx, `UPDATE repos SET description=$2, visibility=$3, default_branch=$4, merge_requests_enabled=$5,
-		issues_enabled=$6, mr_merge_strategy=$7, updated_at=now() WHERE id=$1`,
-		r.ID, st.Description, st.Visibility, st.DefaultBranch, st.MergeRequestsEnabled, st.IssuesEnabled, st.MRMergeStrategy)
+		issues_enabled=$6, mr_merge_strategy=$7, website=$8, topics=$9, updated_at=now() WHERE id=$1`,
+		r.ID, st.Description, st.Visibility, st.DefaultBranch, st.MergeRequestsEnabled, st.IssuesEnabled, st.MRMergeStrategy, st.Website, st.Topics)
 	if err != nil {
 		return err
 	}
 	r.Description, r.Visibility, r.DefaultBranch = st.Description, st.Visibility, st.DefaultBranch
+	r.Website, r.Topics = st.Website, st.Topics
 	r.MergeRequestsEnabled, r.IssuesEnabled, r.MRMergeStrategy = st.MergeRequestsEnabled, st.IssuesEnabled, st.MRMergeStrategy
 	return nil
 }

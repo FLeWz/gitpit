@@ -1,5 +1,6 @@
 {{define "content"}}{{template "browsenav" .Data}}
-{{if .Data.Empty}}<div class="Box"><div class="blankslate">{{icon "repo" 24}}<h3>This repository is empty</h3>
+{{if .Data.Side}}<div class="repo-grid"><div class="repo-main">{{template "treemain" .}}</div>{{template "reposide" .Data.Side}}</div>{{else}}{{template "treemain" .}}{{end}}{{end}}
+{{define "treemain"}}{{if .Data.Empty}}<div class="Box"><div class="blankslate">{{icon "repo" 24}}<h3>This repository is empty</h3>
 <pre class="secret text-left">git init -b {{.Data.Repo.DefaultBranch}}
 git add . &amp;&amp; git commit -m "first commit"
 git remote add origin {{.Data.HTTPURL}}
@@ -14,7 +15,6 @@ git push -u origin {{.Data.Repo.DefaultBranch}}</pre>
 <div class="mb-1 text-bold">SSH</div><div class="d-flex mb-2"><input class="form-control input-sm flex-auto" readonly value="{{.Data.SSHURL}}" aria-label="SSH clone URL"><button type="button" class="btn btn-sm ml-1" data-copy-val="{{.Data.SSHURL}}" aria-label="Copy SSH URL">{{icon "copy"}}</button></div>
 <div class="mb-2"><a class="btn btn-sm" href="{{.Data.Base}}/archive/{{.Data.RefURL}}.zip">{{icon "download"}} Download ZIP</a></div>
 <p class="color-fg-muted f6 mb-0">Over HTTPS, sign in with your username and password, or use a personal access token (<a href="/settings/tokens">create one</a>) as the password.</p></div></details>{{end}}</div></div>
-{{if .Data.Home}}{{with .Data.Repo.Description}}<p class="color-fg-muted">{{.}}</p>{{end}}{{end}}
 <div class="Box mb-3">
 {{with .Data.Latest}}<div class="Box-header d-flex flex-items-center gap-2">{{icon "git-commit"}}<span class="text-bold color-fg-muted no-wrap">{{.Author}}</span><span class="msg flex-auto text-truncate"><a class="Link--primary" href="{{$.Data.Base}}/commit/{{.SHA}}" title="{{.Subject}}">{{.Subject}}</a></span><a class="Link--secondary text-mono f6" href="{{$.Data.Base}}/commit/{{.SHA}}">{{printf "%.7s" .SHA}}</a><span class="color-fg-muted f6 no-wrap">{{.Date.Format "2006-01-02"}}</span></div>{{end}}
 {{range .Data.Rows}}<div class="Box-row d-flex flex-items-center gap-2 py-2"><span class="color-fg-muted flex-shrink-0">{{if .Dir}}<span class="color-fg-accent">{{icon "file-directory-fill"}}</span>{{else}}{{icon "file"}}{{end}}</span>
@@ -23,3 +23,32 @@ git push -u origin {{.Data.Repo.DefaultBranch}}</pre>
 <span class="fage color-fg-muted f6 no-wrap text-right">{{with .Commit}}{{.Date.Format "2006-01-02"}}{{end}}</span></div>{{else}}<div class="Box-row color-fg-muted">Empty directory.</div>{{end}}</div>
 {{end}}
 {{with .Data.Readme}}<div class="Box"><div class="Box-header">{{icon "file"}} <span class="text-bold">{{$.Data.ReadmeName}}</span></div><div class="Box-body">{{.}}</div></div>{{end}}{{end}}
+
+{{define "reposide"}}<aside class="repo-side" aria-label="About this repository">
+<div class="repo-side-sec"><div class="d-flex flex-items-center flex-justify-between mb-2"><h2 class="h4 mb-0">About</h2>{{if .SettingsURL}}<a class="Link--secondary" href="{{.SettingsURL}}" aria-label="Edit repository details" title="Edit repository details">{{icon "gear"}}</a>{{end}}</div>
+{{if or .Desc .Website .Topics}}{{with .Desc}}<p class="mb-2 side-desc">{{.}}</p>{{end}}
+{{with .Website}}<p class="mb-2 text-bold">{{icon "link"}} <a href="{{.}}" rel="noopener noreferrer nofollow" target="_blank">{{$.WebsiteText}}</a></p>{{end}}
+{{if .Topics}}<div class="mb-2 side-topics">{{range .Topics}}<a class="topic-tag" href="{{.URL}}">{{.Name}}</a>{{end}}</div>{{end}}
+{{else}}<p class="color-fg-muted mb-2"><em>No description, website, or topics provided.</em></p>{{end}}
+<ul class="side-rows list-style-none">
+{{if .ReadmeURL}}<li>{{icon "book"}}<a class="Link--muted" href="{{.ReadmeURL}}">Readme</a></li>{{end}}
+{{if .LicenseURL}}<li>{{icon "law"}}<a class="Link--muted" href="{{.LicenseURL}}">{{if .License}}{{.License}} license{{else}}View license{{end}}</a></li>{{end}}
+{{if .Git}}<li>{{icon "pulse"}}<a class="Link--muted" href="{{.ActivityURL}}">Activity</a>{{if .Commits}}<span class="color-fg-muted f6"> · {{.Commits}} commit{{if ne .Commits 1}}s{{end}} · {{.Branch}}</span>{{end}}</li>{{end}}</ul></div>
+<div class="repo-side-sec"><h2 class="h4 mb-2"><a class="Link--primary" href="{{.RelURL}}">Releases</a>{{if .RelCount}} <span class="Counter">{{.RelCount}}</span>{{end}}</h2>
+{{with .Rel}}<div class="d-flex flex-items-center gap-2">{{icon "tag"}}<a class="text-bold text-truncate" href="{{.URL}}" title="{{.Title}}">{{.Title}}</a>{{if .Latest}}<span class="Label Label--success">Latest</span>{{else if .Pre}}<span class="Label Label--attention">Pre-release</span>{{end}}</div>
+<div class="color-fg-muted f6">{{if ne .Title .Tag}}{{.Tag}} · {{end}}{{.Date}}</div>
+{{if $.MoreRel}}<a class="f6 d-block mt-1" href="{{$.RelURL}}">+ {{$.MoreRel}} release{{if ne $.MoreRel 1}}s{{end}}</a>{{end}}
+{{else}}<div class="color-fg-muted f6">No releases published</div>{{if .NewRelURL}}<a class="f6" href="{{.NewRelURL}}">Create a new release</a>{{end}}{{end}}</div>
+<div class="repo-side-sec"><h2 class="h4 mb-2"><a class="Link--primary" href="{{.PkgURL}}">Packages</a>{{if .PkgCount}} <span class="Counter">{{.PkgCount}}</span>{{end}}</h2>
+{{if .Pkgs}}{{range .Pkgs}}<div class="mb-2"><div class="d-flex flex-items-center gap-2">{{icon "package"}}<a class="text-bold text-truncate" href="{{.URL}}" title="{{.Name}}">{{.Name}}</a><span class="color-fg-muted f6 no-wrap">{{.Tags}} tag{{if ne .Tags 1}}s{{end}}</span></div><code class="f6 color-fg-muted d-block text-truncate" title="{{.Pull}}">{{.Pull}}</code></div>{{end}}
+{{if .MorePkgs}}<a class="f6" href="{{.PkgURL}}">+ {{.MorePkgs}} more package{{if ne .MorePkgs 1}}s{{end}}</a>{{end}}
+{{else}}<div class="color-fg-muted f6">No packages published</div><a class="f6" href="{{.PkgURL}}">Publish your first package</a>{{end}}</div>
+{{if .Git}}<div class="repo-side-sec"><h2 class="h4 mb-2">Contributors{{if .ContribTotal}} <span class="Counter">{{.ContribTotal}}</span>{{end}}</h2>
+{{if .Contribs}}<div class="d-flex flex-wrap gap-1 mb-1">{{range .Contribs}}{{if .URL}}<a href="{{.URL}}" class="avatar-initial" title="{{.Name}} · {{.Commits}} commit{{if ne .Commits 1}}s{{end}}" aria-label="{{.Name}}">{{initial .Name}}</a>{{else}}<span class="avatar-initial" title="{{.Name}} · {{.Commits}} commit{{if ne .Commits 1}}s{{end}}" aria-label="{{.Name}}" role="img">{{initial .Name}}</span>{{end}}{{end}}</div>
+{{if .MoreContribs}}<div class="color-fg-muted f6">+ {{.MoreContribs}} contributor{{if ne .MoreContribs 1}}s{{end}}</div>{{end}}
+{{else}}<div class="color-fg-muted f6">No contributors</div>{{end}}</div>
+{{if or .Langs .LangNote}}<div class="repo-side-sec"><h2 class="h4 mb-2">Languages</h2>
+{{if .Langs}}<div class="lang-bar mb-2" role="img" aria-label="Languages">{{range .Langs}}<span style="width:{{.Width}}%;background:{{.Color}}" title="{{.Name}} {{.Pct}}%" aria-label="{{.Name}} {{.Pct}}%"></span>{{end}}</div>
+<ul class="lang-legend list-style-none">{{range .Langs}}<li><span class="lang-dot" style="background:{{.Color}}"></span><span class="text-bold">{{.Name}}</span> <span class="color-fg-muted">{{.Pct}}%</span></li>{{end}}</ul>{{end}}
+{{with .LangNote}}<div class="color-fg-muted f6">{{.}}</div>{{end}}</div>{{end}}{{end}}
+</aside>{{end}}

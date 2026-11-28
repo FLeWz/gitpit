@@ -124,3 +124,17 @@ a.sym{color:inherit;cursor:pointer;text-decoration:none;border-radius:3px}a.sym:
 .cn-spin{display:inline-block;width:20px;height:20px;border:2px solid var(--borderColor-default);border-top-color:var(--fgColor-accent);border-radius:50%;animation:cn-spin .8s linear infinite}@keyframes cn-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.cn-spin{animation-duration:3s}}
 @media(max-width:768px){.blob-grid,.blob-grid.ft-hidden,.blob-grid:not([data-nav]){display:flex;flex-direction:column;gap:12px}.blob-grid>*{min-width:0;max-width:100%}.ft-pane,.cn-panel{position:static;max-height:50vh;width:auto}.blob-grid.ft-hidden .ft-pane{display:none}}
 .srch-side{width:240px}.cn-table th,.cn-table td{padding:8px 12px;text-align:left;border-top:1px solid var(--borderColor-muted)}.cn-table thead th{border-top:0;background:var(--bgColor-muted);font-size:12px;color:var(--fgColor-muted)}
+
+/* repo home About sidebar (docs/UI.md): main | 296px side from 1012px, stacked (side after README) below */
+.repo-side{margin-top:24px}
+.repo-side-sec{padding:16px 0;border-bottom:1px solid var(--borderColor-muted)}.repo-side-sec:first-child{padding-top:0}.repo-side-sec:last-child{border-bottom:0}
+.repo-side h2{font-size:16px;font-weight:600}.repo-side .d-flex>a.text-truncate{min-width:0}
+.side-desc{overflow-wrap:anywhere}.side-rows{margin:0;padding:0}.side-rows li{display:flex;align-items:center;gap:8px;padding:4px 0;color:var(--fgColor-muted)}
+.side-topics{display:flex;flex-wrap:wrap;gap:6px}
+.topic-tag{display:inline-block;padding:0 10px;font-size:12px;font-weight:500;line-height:22px;border-radius:2em;color:var(--fgColor-accent);background:var(--bgColor-accent-muted);text-decoration:none}.topic-tag:hover{background:var(--bgColor-accent-emphasis);color:var(--fgColor-onEmphasis,#fff)}
+.repo-side .avatar-initial{text-decoration:none}.gap-1{gap:4px}
+.lang-bar{display:flex;height:8px;overflow:hidden;border-radius:6px;background:var(--bgColor-muted)}.lang-bar span{display:block;height:100%;min-width:2px}
+.lang-legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0;font-size:12px}.lang-legend li{display:flex;align-items:center;gap:6px}
+.lang-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.repo-main,.repo-side{min-width:0}
+@media(min-width:1012px){.repo-grid{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:24px;align-items:start}.repo-side{margin-top:0}}

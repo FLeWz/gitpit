@@ -421,3 +421,9 @@ func (s *Store) OpenAsset(ctx context.Context, rel *Release, name string, count 
 	}
 	return nil, nil, ErrNotFound
 }
+
+// Newest is the most recently published non-draft release (prereleases included); ErrNotFound if none.
+func (s *Store) Newest(ctx context.Context, repoID int64) (*Release, error) {
+	return scanRel(s.DB.QueryRow(ctx, `SELECT `+relCols+relFrom+`WHERE r.repo_id=$1 AND NOT r.draft
+		ORDER BY r.published_at DESC, r.id DESC LIMIT 1`, repoID))
+}

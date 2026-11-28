@@ -125,3 +125,30 @@ func (s *Server) Usage(ctx context.Context, repoID int64) (n int64, err error) {
 	err = s.Repos.DB.QueryRow(ctx, `SELECT COALESCE(sum(b.size),0) FROM registry_repo_blobs l JOIN registry_blobs b ON b.digest=l.digest WHERE l.repo_id=$1`, repoID).Scan(&n)
 	return
 }
+
+// ImageSummary is one image of the repo sidebar: tag count and the most recently pushed tag.
+type ImageSummary struct {
+	Path, Tag string
+	Tags      int
+}
+
+// Summary lists up to limit images (most recently pushed first) and the total image count, in one query
+// that never reads manifest bodies.
+func (s *Server) Summary(ctx context.Context, repoID int64, limit int) ([]ImageSummary, int, error) {
+	rows, err := s.Repos.DB.Query(ctx, `SELECT image_path, count(*), (array_agg(tag ORDER BY updated_at DESC, tag))[1], count(*) OVER ()
+		FROM registry_tags WHERE repo_id=$1 GROUP BY image_path ORDER BY max(updated_at) DESC, image_path LIMIT $2`, repoID, limit)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	var out []ImageSummary
+	total := 0
+	for rows.Next() {
+		var i ImageSummary
+		if err := rows.Scan(&i.Path, &i.Tags, &i.Tag, &total); err != nil {
+			return nil, 0, err
+		}
+		out = append(out, i)
+	}
+	return out, total, rows.Err()
+}

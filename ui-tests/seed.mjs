@@ -156,6 +156,27 @@ async function main() {
   await pushImage('ui_admin/images', 'old', 'layer one '.repeat(100));
   await pushImage('ui_admin/images', 'latest', 'layer two '.repeat(200));
   await pushImage('ui_admin/images/tools/cli', '1.0', 'cli layer '.repeat(50));
+  // 7. About sidebar repo: several languages, a real MIT licence, two authors, website + topics through the settings form, one release
+  if (await ensureRepo(admin, 'ui_admin', 'about', 'public')) {
+    const d = mkdtempSync(join(tmpdir(), 'ui-about-'));
+    git(d, 'init', '-q', '-b', 'main');
+    const mit = 'MIT License\n\nCopyright (c) 2026 Ada Dev\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n';
+    write(d, 'LICENSE', mit);
+    write(d, 'README.md', '# about\n\nSidebar fixture.\n');
+    write(d, 'main.go', 'package main\n\n' + 'func main() { println("hello") }\n'.repeat(30));
+    write(d, 'tools/report.py', 'def report():\n    return "x"\n\n'.repeat(25));
+    write(d, 'web/app.ts', 'export const answer: number = 42;\n'.repeat(15));
+    write(d, 'Makefile', 'all:\n\tgo build ./...\n');
+    write(d, 'vendor/lib/skipped.go', 'package lib\n'.repeat(500));
+    write(d, 'data.json', '{"a": 1}\n'.repeat(500));
+    git(d, 'add', '.'); git(d, 'commit', '-qm', 'Initial commit');
+    write(d, 'web/app.ts', 'export const answer: number = 43;\n'.repeat(15));
+    execFileSync('git', ['commit', '-qam', 'Second author', '--author', 'Grace Hopper <grace@example.org>'], { cwd: d, env: { ...process.env, GIT_COMMITTER_NAME: 'Ada Dev', GIT_COMMITTER_EMAIL: 'ada@example.com' } });
+    push('ui_admin', 'about', 'ui_admin', d, 'main');
+    await post(admin, '/ui_admin/about/settings', { description: 'Sidebar fixture repository', default_branch: 'main', visibility: 'public',
+      merge_requests: 'on', issues: 'on', merge_strategy: 'merge', website: 'https://example.com/about', topics: 'go sidebar ui-test' });
+    await post(admin, '/ui_admin/about/releases', { tag: 'v1.2.0', target: 'main', title: 'First sidebar release', body: 'notes' });
+  }
   console.log('seed ok: ui_admin / ui_bob, password ' + PASS);
 }
 main().catch(e => { console.error(e); process.exit(1); });

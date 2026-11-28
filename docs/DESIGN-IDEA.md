@@ -282,6 +282,8 @@ Large files (> 1 MB) and binaries: no highlight, show "view raw". Diffs: cap at 
  
 ---
  
+**Repo About sidebar (decision):** the repo home (and `/tree/<ref>` root) has a right column like GitHub's: About (description, `website`, `topics`, Readme/licence/Activity rows), Releases, Packages, Contributors, Languages. No stars/watchers/forks. Git-derived data is streamed, bounded and cached per commit SHA (§12); languages come from blob sizes only (no content reads), skipped above 100k files.
+
 ## 10. Code navigation (defs + references)
  
 GitHub's feature is "code navigation" (jump to definition / find all references). Build the **search-based** version.

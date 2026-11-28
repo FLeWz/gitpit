@@ -21,7 +21,9 @@ type Repo struct {
 	Owner                  string // owner username
 	Name                   string
 	Description            string
-	Visibility             string // "public" | "private"
+	Website                string   // http(s) URL or ""
+	Topics                 []string // lowercase, see TopicRe
+	Visibility             string   // "public" | "private"
 	DefaultBranch          string
 	Archived               bool
 	MergeRequestsEnabled   bool

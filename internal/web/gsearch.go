@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"gitpit/internal/auth"
+	"gitpit/internal/repo"
 	"gitpit/internal/user"
 )
 
@@ -35,6 +36,7 @@ var repoRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,39}/[A-Za-z0-9._-]{1,100}$`)
 type gQuery struct {
 	Words                   []string
 	Repo, User, Type, State string
+	Topic                   string // topic:<name> (repos only)
 }
 
 func (g gQuery) Text() string { return strings.Join(g.Words, " ") }
@@ -49,6 +51,8 @@ func parseGQuery(raw string) gQuery {
 			g.Repo = v
 		case ok && k == "user" && user.ValidUsername(v) == nil:
 			g.User = v
+		case ok && k == "topic" && repo.TopicRe.MatchString(strings.ToLower(v)):
+			g.Topic = strings.ToLower(v)
 		case ok && k == "type" && (v == "mr" || v == "mrs"):
 			g.Type = "mr"
 		case ok && k == "type" && (v == "repos" || v == "code" || v == "issues" || v == "users" || v == "symbols"):
@@ -120,11 +124,15 @@ func (g gQuery) kind(typ string, u *user.User, anonRead bool, a *gArgs) (cols, f
 	}
 	switch typ {
 	case "repos":
-		if len(g.Words) == 0 && g.Repo == "" && g.User == "" {
+		if len(g.Words) == 0 && g.Repo == "" && g.User == "" && g.Topic == "" {
 			return
 		}
+		topic := ""
+		if g.Topic != "" {
+			topic = " AND " + a.add(g.Topic) + "=ANY(r.topics)"
+		}
 		return `o.username, r.name, r.description, r.visibility, r.archived, r.updated_at`, gRepoFrom,
-			gVis(u, anonRead, a) + filters() + g.likes(`(r.name||' '||r.description)`, a), `r.updated_at DESC, r.id`, true
+			gVis(u, anonRead, a) + filters() + topic + g.likes(`(r.name||' '||r.description)`, a), `r.updated_at DESC, r.id`, true
 	case "code", "symbols":
 		w := g.longWord()
 		if w == "" {

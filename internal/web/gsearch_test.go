@@ -18,6 +18,41 @@ func TestParseGQuery(t *testing.T) {
 	}
 }
 
+func TestParseGQueryTopic(t *testing.T) {
+	g := parseGQuery(`topic:Go-App topic:Bad_Topic foo`)
+	if g.Topic != "go-app" || g.Text() != "topic:Bad_Topic foo" {
+		t.Fatalf("%+v", g)
+	}
+}
+
+// topic: filters repos and never widens visibility: private repos only for those who can read them.
+func TestGlobalSearchTopicPermissions(t *testing.T) {
+	pool := db.TestPool(t)
+	s := NewServer(pool, Options{BaseURL: "http://git.test", DataDir: t.TempDir()})
+	owner := addUser(t, pool, "owner", "user")
+	addUser(t, pool, "stranger", "user")
+	for _, r := range []struct{ name, vis, topics string }{{"pub-go", "public", "{go,cli}"}, {"priv-go", "private", "{go}"}, {"pub-rust", "public", "{rust}"}} {
+		if _, err := pool.Exec(context.Background(), `INSERT INTO repos (owner_id, name, visibility, topics) VALUES ($1,$2,$3,$4)`, owner.ID, r.name, r.vis, r.topics); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for who, want := range map[string]string{"owner": "pub-go priv-go", "stranger": "pub-go"} {
+		c := newClient(t, s.Handler())
+		c.login(who, "password123")
+		body := c.do("GET", "/search?q=topic:go&type=repos", nil).Body.String()
+		for _, n := range []string{"pub-go", "priv-go", "pub-rust"} {
+			if got := strings.Contains(body, "owner/"+n); got != strings.Contains(want, n) {
+				t.Errorf("%s: %s visible=%v", who, n, got)
+			}
+		}
+	}
+	c := newClient(t, s.Handler())
+	c.login("owner", "password123")
+	if b := c.do("GET", "/search?q=topic:cli+pub&type=repos", nil).Body.String(); !strings.Contains(b, "owner/pub-go") || strings.Contains(b, "owner/priv-go") {
+		t.Error("topic combined with words")
+	}
+}
+
 func TestMarkWords(t *testing.T) {
 	if got := string(markWords("a<b> Foo foobar", []string{"foo", "oba"})); got != "a&lt;b&gt; <mark>Foo</mark> <mark>fooba</mark>r" {
 		t.Fatal(got)

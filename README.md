@@ -5,6 +5,7 @@ A small, self-hosted git server with a GitHub-style web UI and GitLab-style CI p
 ## Features
 
 - **Repositories**: file browser with syntax highlighting, blame, commits, diffs, branches, tags, compare, README rendering (GFM tables, task lists). Private/public visibility, collaborators (read/write/admin), archive, rename, transfer, branch protection, import from URL.
+- **Repo sidebar**: GitHub-style About column on the repo home: description, website, topics (searchable with `topic:`), licence, latest release, container images, top contributors and a language bar.
 - **Code view**: full-width three-pane layout with a lazy file tree, the code, and a quick-jump outline of the file's functions, types and top-level constants. Clicking a symbol shows its definitions and references (tree-sitter, 12 languages).
 - **Search**: global search bar (repos, code, symbols, issues, merge requests, users), always limited to what the viewer may read.
 - **Issues and merge requests**: labels, assignees, markdown, inline review comments, approvals, merge / squash / rebase. Open an MR with a plain push: `git push origin HEAD:refs/for/<branch> -o topic=x -o title="..."`.

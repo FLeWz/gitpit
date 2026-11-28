@@ -108,14 +108,19 @@ func (s *Server) settingsDone(w http.ResponseWriter, r *http.Request, rp *repo.R
 }
 
 func (s *Server) settingsSave(w http.ResponseWriter, r *http.Request, u *user.User, rp *repo.Repo) {
-	err := s.Repos.UpdateSettings(r.Context(), rp, repo.Settings{
-		Description:          strings.TrimSpace(r.PostFormValue("description")),
-		Visibility:           r.PostFormValue("visibility"),
-		DefaultBranch:        strings.TrimSpace(r.PostFormValue("default_branch")),
-		MergeRequestsEnabled: r.PostFormValue("merge_requests") != "",
-		IssuesEnabled:        r.PostFormValue("issues") != "",
-		MRMergeStrategy:      r.PostFormValue("merge_strategy"),
-	})
+	topics, err := repo.ParseTopics(r.PostFormValue("topics"))
+	if err == nil {
+		err = s.Repos.UpdateSettings(r.Context(), rp, repo.Settings{
+			Description:          strings.TrimSpace(r.PostFormValue("description")),
+			Visibility:           r.PostFormValue("visibility"),
+			DefaultBranch:        strings.TrimSpace(r.PostFormValue("default_branch")),
+			MergeRequestsEnabled: r.PostFormValue("merge_requests") != "",
+			IssuesEnabled:        r.PostFormValue("issues") != "",
+			MRMergeStrategy:      r.PostFormValue("merge_strategy"),
+			Website:              strings.TrimSpace(r.PostFormValue("website")),
+			Topics:               topics,
+		})
+	}
 	s.settingsDone(w, r, rp, err, "Settings saved.")
 }
 
