@@ -41,9 +41,9 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(tree.x + tree.width).toBeLessThanOrEqual(code.x);
       expect(code.x + code.width).toBeLessThanOrEqual(panel.x);
       expect(panel.width).toBeGreaterThanOrEqual(360);
-      // the repo page stays in the normal container
+      // the repo view keeps its 1500px cap (the header and rail now span the page)
       await page.goto(R);
-      expect((await page.locator('main').boundingBox())!.width).toBeLessThan(1500);
+      expect((await page.locator('.repo-grid').boundingBox())!.width).toBeLessThanOrEqual(1500.5);
       await page.goto(GO);
       await expect(page.locator('#filetree a.ft-cur')).toHaveText('main.go');
       await expect(page.locator('#filetree details[open] > summary')).toHaveText(['cmd', 'app']);

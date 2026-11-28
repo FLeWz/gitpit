@@ -70,12 +70,12 @@ table.d{border-collapse:collapse;font:12px/20px ui-monospace,SFMono-Regular,mono
 /* file browser: single-line rows; name 35%, message flexible (ellipsis), age fixed */
 .fname{flex:0 0 35%;min-width:0}.msg{min-width:0}.fage{flex:0 0 6.5em;text-align:right}
 .bl-c{max-width:24em;overflow:hidden;text-overflow:ellipsis}
-/* header content aligns with the centred main container (container-xl 1280px + 16/32px padding) */
-.Header{padding-left:max(16px,calc((100% - 1280px)/2 + 16px));padding-right:max(16px,calc((100% - 1280px)/2 + 16px))}
-@media(min-width:768px){.Header{padding-left:max(16px,calc((100% - 1280px)/2 + 24px));padding-right:max(16px,calc((100% - 1280px)/2 + 24px))}}
+/* header spans the whole page */
+.Header{padding-left:16px;padding-right:16px;position:relative}
+@media(min-width:768px){.Header{padding-left:24px;padding-right:24px}}
 /* header search (GitHub-style) */
-.header-search{position:relative;display:flex;align-items:center;max-width:272px;width:100%;margin:0 auto 0 16px;padding:0 8px;border:1px solid var(--headerSearch-borderColor);border-radius:6px;background:color-mix(in srgb,var(--header-fgColor-logo) 10%,transparent);color:var(--header-fgColor-default);transition:max-width .15s ease-out}
-.header-search:focus-within{max-width:480px;background:var(--bgColor-default);color:var(--fgColor-default);border-color:var(--borderColor-accent-emphasis);box-shadow:0 0 0 2px var(--borderColor-accent-muted)}
+.header-search{position:relative;display:flex;align-items:center;max-width:472px;width:100%;margin:0 auto;padding:0 8px;border:1px solid var(--headerSearch-borderColor);border-radius:6px;background:color-mix(in srgb,var(--header-fgColor-logo) 10%,transparent);color:var(--header-fgColor-default);transition:max-width .15s ease-out}
+.header-search:focus-within{max-width:560px;background:var(--bgColor-default);color:var(--fgColor-default);border-color:var(--borderColor-accent-emphasis);box-shadow:0 0 0 2px var(--borderColor-accent-muted)}
 .header-search .hs-icon{display:flex;margin-right:6px;opacity:.8}
 .header-search .hs-input{flex:1;min-width:0;height:28px;padding:0;border:0;outline:0;background:transparent;color:inherit;font-size:14px;-webkit-appearance:none;appearance:none}
 .header-search .hs-input::placeholder{color:var(--header-fgColor-default)}
@@ -87,6 +87,8 @@ table.d{border-collapse:collapse;font:12px/20px ui-monospace,SFMono-Regular,mono
 .header-search .hs-chip[hidden]{display:none}
 .header-search .hs-clear{display:flex;padding:2px;border:0;border-radius:3px;background:transparent;color:inherit;cursor:pointer}
 .header-search .hs-clear:hover{background:color-mix(in srgb,currentColor 25%,transparent)}
+@media(min-width:1012px){.Header .Header-item--full{position:absolute;left:50%;transform:translateX(-50%);width:472px;max-width:calc(100% - 560px);margin:0;transition:width .15s ease-out}.Header .Header-item--full+.Header-item{margin-left:auto}.header-search,.header-search:focus-within{max-width:none}}
+@media(min-width:1280px){.Header .Header-item--full:focus-within{width:560px}}
 @media(max-width:767px){.header-search .hs-kbd,.header-search .hs-chip{display:none}.header-search{margin-left:8px}}
 .gs-mark mark,.gs-snip mark{background:var(--highlight-neutral-bgColor);color:inherit;border-radius:2px;padding:0 1px}
 .gs-code td{padding:0 8px;vertical-align:top}.gs-code td.ln{width:1%;text-align:right;white-space:nowrap}
@@ -140,7 +142,7 @@ a.sym{color:inherit;cursor:pointer;text-decoration:none;border-radius:3px}a.sym:
 @media(min-width:1012px){.repo-grid{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:24px;align-items:start}.repo-side{margin-top:0}}
 
 /* repositories rail (docs/UI.md): >=1280px a 260px left column, below it a drawer opened by #rail-toggle; the blob page shows the list as a tab of its file-tree pane */
-.rail-pane{display:none}.rail-main{min-width:0}
+.rail-pane{display:none}.rail-main{min-width:0}.railpage{max-width:none}.railpage .rail-main>*{max-width:1500px;margin-left:auto;margin-right:auto}
 .rail-pane,.rail-pane-tab{font-size:13px}
 .rail-pane .ft-head{top:0}.rail-pane-tab .ft-head,.ft-tabs~#ft-files .ft-head{top:37px}
 @media(min-width:1280px){.rail-grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}.rail-pane{display:block;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;border:1px solid var(--borderColor-default);border-radius:6px;background:var(--bgColor-default)}.rail-grid.rail-off{grid-template-columns:minmax(0,1fr)}.rail-grid.rail-off .rail-pane{display:none}}

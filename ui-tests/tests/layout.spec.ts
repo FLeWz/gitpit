@@ -63,20 +63,27 @@ for (const scheme of ['light', 'dark'] as const) for (const vp of sizes) {
         if (sw > 0) bad.push(`${name}: scrollWidth exceeds viewport by ${sw}px`);
         const o = await page.evaluate(overflowers);
         if (o.length) bad.push(`${name}: beyond right edge: ${o.join(', ')}`);
-        // header content, repo tabs and main content share left/right edges
+        // header spans the whole page; search is centred (>=1012px); repo tabs follow the content column (max 1500px)
         const e = await page.evaluate(() => {
           const px = (s: string) => parseFloat(s) || 0;
           const m = document.querySelector('main')!, cs = getComputedStyle(m), mr = m.getBoundingClientRect();
-          const rm = document.querySelector('#railgrid:not(.rail-off) #reporail') && getComputedStyle(document.querySelector('#reporail')!).display !== 'none' ? document.querySelector('.rail-main')!.getBoundingClientRect().left : null; // rail widens the left inset of the tabs
+          const railOn = !!document.querySelector('.railpage') && getComputedStyle(document.querySelector('#reporail')!).display !== 'none';
           const items = [...document.querySelectorAll('.Header > .Header-item')].map(x => x.getBoundingClientRect()).filter(r => r.width);
           const tabs = document.querySelector('nav.UnderlineNav')?.getBoundingClientRect();
-          return { ml: mr.left + px(cs.paddingLeft), mr: mr.right - px(cs.paddingRight), hl: items[0].left, hr: items[items.length - 1].right,
-            tl: tabs?.left, tr: tabs?.right, rm, ful: document.querySelector('.Header-item')!.getBoundingClientRect().left };
+          const hs = document.querySelector('.header-search')?.getBoundingClientRect();
+          const rp = document.querySelector('#reporail')?.getBoundingClientRect();
+          return { iw: innerWidth, ml: mr.left + px(cs.paddingLeft), mr: mr.right - px(cs.paddingRight), hl: items[0].left, hr: items[items.length - 1].right,
+            tl: tabs?.left, tr: tabs?.right, wide: !!document.querySelector('.blobpage'), railOn, rl: railOn ? rp!.left : null, rr: railOn ? rp!.right : null, hsc: hs ? (hs.left + hs.right) / 2 : null, hsw: hs?.width };
         });
-        const near = (a: number, b: number) => Math.abs(a - b) <= 1;
-        if (!near(e.hl, e.ml)) bad.push(`${name}: header left ${e.hl} != main left ${e.ml}`);
-        if (!near(e.hr, e.mr)) bad.push(`${name}: header right ${e.hr} != main right ${e.mr}`);
-        if (e.tl !== undefined && (!near(e.tl, e.rm ?? e.ml) || !near(e.tr!, e.mr))) bad.push(`${name}: repo tabs ${e.tl}-${e.tr} != main ${e.ml}-${e.mr}`);
+        const near = (a: number, b: number, d = 1) => Math.abs(a - b) <= d;
+        if (e.hl > 25 || e.hr < e.iw - 25) bad.push(`${name}: header does not span the page (${e.hl}..${e.hr} of ${e.iw})`);
+        if (e.iw >= 1012 && e.hsc !== null && !near(e.hsc, e.iw / 2, 2)) bad.push(`${name}: search not centred (${e.hsc} vs ${e.iw / 2})`);
+        if (e.iw >= 1012 && e.hsw !== null && e.hsw < 400) bad.push(`${name}: search too narrow (${e.hsw})`);
+        if (e.railOn && !near(e.rl!, e.ml)) bad.push(`${name}: rail not anchored left (${e.rl} vs ${e.ml})`);
+        if (e.tl !== undefined) {
+          if (!e.wide && e.tr! - e.tl! > 1500.5) bad.push(`${name}: repo view wider than 1500px (${e.tr! - e.tl!})`);
+          if (!e.railOn && (!near(e.tl, e.ml) || !near(e.tr!, e.mr))) bad.push(`${name}: repo tabs ${e.tl}-${e.tr} != main ${e.ml}-${e.mr}`);
+        }
       }
       expect(bad).toEqual([]);
     });
