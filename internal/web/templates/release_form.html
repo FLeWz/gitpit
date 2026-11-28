@@ -1,0 +1,28 @@
+{{define "content"}}{{$d := .Data}}{{$r := $d.Repo}}{{$f := $d.F}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<div class="Subhead"><h2 class="Subhead-heading">{{if $d.Edit}}Edit release <span class="text-mono">{{$f.Tag}}</span>{{else}}New release{{end}}</h2></div>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/releases{{if $d.Edit}}/edit/{{$f.Tag}}{{end}}" enctype="multipart/form-data" class="mb-4">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+{{if not $d.Edit}}
+<div class="form-group"><div class="form-group-header"><label for="tag">Tag name</label></div><div class="form-group-body"><input class="form-control" id="tag" name="tag" value="{{$f.Tag}}" list="tags" required autocomplete="off" placeholder="v1.0.0">
+<datalist id="tags">{{range $d.Tags}}<option value="{{.}}">{{end}}</datalist></div>
+<div class="form-checkbox"><label><input type="checkbox" name="existing" value="1"{{if $f.Existing}} checked{{end}}> Use existing tag</label><p class="note">Otherwise a new tag is created at the target below; an existing tag name is rejected.</p></div></div>
+<div class="form-group"><div class="form-group-header"><label for="target">Target (new tag)</label></div><div class="form-group-body"><input class="form-control" id="target" name="target" value="{{$f.Target}}" list="branches" autocomplete="off" placeholder="{{$r.DefaultBranch}}">
+<datalist id="branches">{{range $d.Branches}}<option value="{{.}}">{{end}}</datalist><p class="note">A branch, tag or commit id. Empty = the default branch.</p></div></div>
+{{end}}
+<div class="form-group"><div class="form-group-header"><label for="title">Title</label></div><div class="form-group-body"><input class="form-control" id="title" name="title" value="{{$f.Title}}" placeholder="Defaults to the tag name"></div></div>
+<div class="form-group"><div class="form-group-header"><label for="body">Release notes</label></div><div class="form-group-body"><textarea class="form-control" id="body" name="body" rows="10" style="width:100%" placeholder="Markdown">{{$f.Body}}</textarea></div></div>
+<div class="form-group"><div class="form-group-header"><label for="files">{{if $d.Edit}}Add files{{else}}Files{{end}}</label></div><div class="form-group-body"><input type="file" id="files" name="file" multiple><p class="note">Up to 2 GiB per upload.</p></div></div>
+<div class="form-checkbox"><label><input type="checkbox" name="prerelease" value="1"{{if $f.Pre}} checked{{end}}> This is a pre-release</label></div>
+<div class="form-checkbox"><label><input type="checkbox" name="draft" value="1"{{if $f.Draft}} checked{{end}}> Save as draft (visible to writers only)</label></div>
+<div class="form-actions"><button class="btn btn-primary" type="submit">{{if $d.Edit}}Save release{{else}}Publish release{{end}}</button> <a class="btn" href="{{if $d.Edit}}{{$d.URL}}{{else}}/{{$r.Owner}}/{{$r.Name}}/releases{{end}}">Cancel</a></div>
+</form>
+{{if $d.Edit}}
+<div class="Box mb-4"><div class="Box-header"><h3 class="Box-title">Files</h3></div>
+{{range $d.Files}}<div class="Box-row d-flex flex-items-center gap-2"><span class="color-fg-muted">{{icon "package"}}</span><span class="text-bold">{{.Name}}</span><span class="color-fg-muted f6">{{humanBytes .Size}}</span>
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/releases/asset-delete/{{.ID}}" class="ml-auto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="tag" value="{{$f.Tag}}"><button class="btn btn-sm btn-danger" type="submit">{{icon "trash"}} Delete</button></form></div>{{else}}<div class="Box-row color-fg-muted">No files.</div>{{end}}</div>
+<div class="Box Box--danger"><div class="Box-header"><h3 class="Box-title">Delete release</h3></div><div class="Box-row">
+<form method="post" action="/{{$r.Owner}}/{{$r.Name}}/releases/delete/{{$f.Tag}}"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-checkbox"><label><input type="checkbox" name="delete_tag" value="1"> Also delete the git tag <span class="text-mono">{{$f.Tag}}</span></label></div>
+<button class="btn btn-danger" type="submit">{{icon "trash"}} Delete release</button></form></div></div>
+{{end}}
+{{end}}

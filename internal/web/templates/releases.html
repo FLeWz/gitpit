@@ -1,0 +1,23 @@
+{{define "content"}}{{$d := .Data}}{{$r := $d.Repo}}{{template "repohead" $r}}{{template "repotabs" $r}}
+<div class="Subhead"><h2 class="Subhead-heading">{{if $d.Single}}<a href="/{{$r.Owner}}/{{$r.Name}}/releases">Releases</a>{{else}}Releases{{end}}</h2>
+<div class="Subhead-actions">{{if $d.CanWrite}}<a class="btn btn-primary" href="/{{$r.Owner}}/{{$r.Name}}/releases/new">{{icon "plus"}} New release</a>{{end}}</div></div>
+{{range $d.Releases}}<div class="Box mb-4">
+<div class="Box-header d-flex flex-items-center flex-wrap gap-2"><span class="color-fg-muted">{{icon "tag"}}</span>
+<h3 class="Box-title f3"><a class="Link--primary" href="{{.URL}}">{{.Title}}</a></h3>
+{{if .Latest}}<span class="Label Label--success">Latest</span>{{end}}{{if .Prerelease}}<span class="Label Label--attention">Pre-release</span>{{end}}{{if .Draft}}<span class="Label Label--secondary">Draft</span>{{end}}
+{{if $d.CanWrite}}<a class="btn btn-sm ml-auto" href="{{.EditURL}}">{{icon "pencil"}} Edit</a>{{end}}</div>
+<div class="Box-row color-fg-muted f6 d-flex flex-items-center flex-wrap gap-3">
+<a class="Link--secondary text-mono" href="{{.TagURL}}">{{icon "tag" 12}} {{.Tag}}</a>
+<span title="{{(or .PublishedAt .CreatedAt).Format "2006-01-02 15:04 MST"}}">{{(or .PublishedAt .CreatedAt).Format "2006-01-02"}}</span>
+<a class="Link--secondary" href="/{{.Author}}">{{.Author}}</a></div>
+{{if .Body}}<div class="Box-row">{{.HTML}}</div>{{end}}
+<div class="Box-row"><h4 class="mb-2">Assets <span class="Counter">{{len .Files}}</span></h4></div>
+{{range .Files}}<div class="Box-row d-flex flex-items-center flex-wrap gap-2 py-2"><span class="color-fg-muted">{{icon "package"}}</span>
+<a class="Link--primary text-bold" href="{{.URL}}" title="sha256 {{.SHA256}}">{{.Name}}</a>
+<span class="ml-auto color-fg-muted f6" title="sha256 {{.SHA256}}">{{humanBytes .Size}} · {{.Downloads}} download{{if ne .Downloads 1}}s{{end}}</span></div>{{end}}
+<div class="Box-row d-flex flex-items-center gap-2 py-2"><span class="color-fg-muted">{{icon "download"}}</span><a class="Link--primary" href="{{.ZipURL}}" rel="nofollow">Source code (zip)</a></div>
+<div class="Box-row d-flex flex-items-center gap-2 py-2"><span class="color-fg-muted">{{icon "download"}}</span><a class="Link--primary" href="{{.TgzURL}}" rel="nofollow">Source code (tar.gz)</a></div>
+</div>
+{{else}}<div class="blankslate">{{icon "tag" 24}}<h3>No releases yet</h3><p>A release is a git tag with notes and downloadable files.</p>{{if $d.CanWrite}}<a class="btn btn-primary" href="/{{$r.Owner}}/{{$r.Name}}/releases/new">Create a release</a>{{end}}</div>{{end}}
+{{if or $d.HasNext (and $d.Page (gt $d.Page 1))}}<div class="paginate-container"><div class="BtnGroup">{{if and $d.Page (gt $d.Page 1)}}<a class="btn BtnGroup-item" href="{{$d.PrevURL}}">Previous</a>{{end}}{{if $d.HasNext}}<a class="btn BtnGroup-item" href="{{$d.NextURL}}">Next</a>{{end}}</div></div>{{end}}
+{{end}}
