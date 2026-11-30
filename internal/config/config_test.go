@@ -23,6 +23,11 @@ func TestLoad(t *testing.T) {
 		{"ssh host from base url", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_BASE_URL": "https://git.example.com/"}, false, func(c *Config) bool {
 			return c.SSHHost == "git.example.com" && c.BaseURL == "https://git.example.com"
 		}},
+		{"pages domain", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_PAGES_DOMAIN": "Pages.Example.com."}, false, func(c *Config) bool { return c.PagesDomain == "pages.example.com" }},
+		{"pages domain default off", map[string]string{"GITPIT_DATABASE_URL": db}, false, func(c *Config) bool { return c.PagesDomain == "" }},
+		{"pages domain with scheme", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_PAGES_DOMAIN": "https://pages.example.com"}, true, nil},
+		{"pages domain with port", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_PAGES_DOMAIN": "pages.example.com:3000"}, true, nil},
+		{"pages domain = app host", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_BASE_URL": "https://git.example.com", "GITPIT_PAGES_DOMAIN": "git.example.com"}, true, nil},
 		{"bad conns", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_DB_MAX_CONNS": "x"}, true, nil},
 		{"bad level", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_LOG_LEVEL": "loud"}, true, nil},
 		{"bad base url", map[string]string{"GITPIT_DATABASE_URL": db, "GITPIT_BASE_URL": "nohost"}, true, nil},

@@ -31,6 +31,7 @@ git push -u origin {{.Data.Repo.DefaultBranch}}</pre>
 {{if .Topics}}<div class="mb-2 side-topics">{{range .Topics}}<a class="topic-tag" href="{{.URL}}">{{.Name}}</a>{{end}}</div>{{end}}
 {{else}}<p class="color-fg-muted mb-2"><em>No description, website, or topics provided.</em></p>{{end}}
 <ul class="side-rows list-style-none">
+{{if .PagesURL}}<li>{{icon "globe"}}<a class="Link--muted" href="{{.PagesURL}}" rel="noopener" target="_blank">Pages</a> <span class="color-fg-muted f6 text-truncate d-block" title="{{.PagesURL}}">{{.PagesURL}}</span></li>{{end}}
 {{if .ReadmeURL}}<li>{{icon "book"}}<a class="Link--muted" href="{{.ReadmeURL}}">Readme</a></li>{{end}}
 {{if .LicenseURL}}<li>{{icon "law"}}<a class="Link--muted" href="{{.LicenseURL}}">{{if .License}}{{.License}} license{{else}}View license{{end}}</a></li>{{end}}
 {{if .Git}}<li>{{icon "pulse"}}<a class="Link--muted" href="{{.ActivityURL}}">Activity</a>{{if .Commits}}<span class="color-fg-muted f6"> · {{.Commits}} commit{{if ne .Commits 1}}s{{end}} · {{.Branch}}</span>{{end}}</li>{{end}}</ul></div>

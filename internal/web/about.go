@@ -64,6 +64,7 @@ type side struct {
 	MoreContribs, ContribTotal  int
 	Langs                       []sideLang
 	LangNote                    string
+	PagesURL                    string // "" = Pages not live
 }
 
 type langResult struct {
@@ -96,6 +97,7 @@ func (b *bctx) sidebar(r *http.Request, es []git.TreeEntry, readme string) *side
 	if rp.ViewerAdmin {
 		s.SettingsURL = b.base + "/settings"
 	}
+	s.PagesURL = b.s.pagesURL(r, rp)
 	if !repo.Can(auth.UserFrom(r.Context()), rp, repo.Write) {
 		s.NewRelURL = ""
 	}

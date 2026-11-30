@@ -68,7 +68,7 @@ func run(cfg *config.Config) error {
 		return fmt.Errorf("bootstrap: %w", err)
 	}
 	web := web.NewServer(pool, web.Options{BaseURL: cfg.BaseURL, Setup: setup, Secret: secret,
-		DataDir: cfg.DataDir, SSHHost: cfg.SSHHost, SSHPort: cfg.SSHPortPublic, TrustedProxies: cfg.TrustedProxies})
+		DataDir: cfg.DataDir, SSHHost: cfg.SSHHost, SSHPort: cfg.SSHPortPublic, TrustedProxies: cfg.TrustedProxies, PagesDomain: cfg.PagesDomain})
 
 	if err := web.Repos.RecoverImports(ctx); err != nil {
 		return fmt.Errorf("recover imports: %w", err)

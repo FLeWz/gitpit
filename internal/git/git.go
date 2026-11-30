@@ -251,6 +251,33 @@ func (r Repo) ListTree(ctx context.Context, ref, dir string) ([]TreeEntry, error
 	return out, nil
 }
 
+// Entry returns the tree entry named exactly file at ref (ErrNotFound if none). Symlinks come back as mode
+// 120000 and are never followed, so a link in the middle of file makes it "not found".
+func (r Repo) Entry(ctx context.Context, ref, file string) (TreeEntry, error) {
+	if err := ValidRef(ref); err != nil {
+		return TreeEntry{}, err
+	}
+	file, err := cleanPath(file)
+	if err != nil || file == "" {
+		return TreeEntry{}, ErrNotFound
+	}
+	b, err := r.run(ctx, "ls-tree", "-z", "-l", "--end-of-options", ref, "--", file)
+	if err != nil {
+		return TreeEntry{}, ErrNotFound
+	}
+	for _, rec := range bytes.Split(b, []byte{0}) {
+		meta, name, ok := strings.Cut(string(rec), "\t")
+		f := strings.Fields(meta)
+		if !ok || len(f) != 4 || name != file { // ls-tree matches by prefix/pattern; keep the exact name only
+			continue
+		}
+		e := TreeEntry{Mode: f[0], Type: f[1], SHA: f[2], Name: path.Base(name)}
+		e.Size, _ = strconv.ParseInt(f[3], 10, 64)
+		return e, nil
+	}
+	return TreeEntry{}, ErrNotFound
+}
+
 type blobReader struct {
 	io.Reader
 	p *proc

@@ -191,3 +191,10 @@ githttp tries PAT first, then username/email + account password (full access; 40
 
 ## Repositories rail
 - Collapsible left "Repositories" rail on all repo pages and the dashboard (`Page.Rail`, `web/rail.go`, template `reporail`): every repo the viewer can read (`repo.Store.ListVisible`, one query, `Can`-filtered, 500 max), own repos first, other owners as collapsed groups, client-side filter, `gp-repos` collapse pref; <1280px drawer via header toggle. Blob page: `Files | Repositories` tabs in the file-tree pane (`gp-leftpane`). Tests: `web/rail_test.go` (owner/collaborator/stranger/anonymous matrix, constant query count), `ui-tests/tests/reporail.spec.ts`.
+
+## Pages
+- Migration 0017 `repo_pages`; instance switch `pages_enabled` (default off, admin settings page); env `GITPIT_PAGES_DOMAIN` (host mode); `pages` is a reserved top-level name.
+- `internal/pages`: serves a repo's branch/folder live from git (`ls-tree` entry + `cat-file --batch`, never whole repos in memory), content types by extension, ETag = blob sha, Last-Modified = commit date, `max-age=60`, HEAD, 301 for directories, `.html` fallbacks, custom 404, symlinks/submodules/dotfiles/`..` refused, 100 MiB cap, per-IP token bucket, small LRU keyed by (repo, commit, path) so pushes need no invalidation. The config is read from the DB on every request, so disabling is immediate.
+- Security: mounted outermost (no session/cookie handling, no `Set-Cookie`); path mode sends `CSP: sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads` (opaque origin); host-mode pages hosts never reach app routes; a test asserts session cookies carry no `Domain`.
+- UI: repo Settings → Pages (private-repo warning + required acknowledgement, live URL with copy button, last deployed commit), About sidebar row, admin switch. Docs: `docs/PAGES.md`. Tests: `internal/pages`, `internal/web/pages_test.go`, `ui-tests/tests/pages.spec.ts`.
+- Limits: no build step, no custom domains, no Range requests, no previews.

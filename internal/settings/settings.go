@@ -21,6 +21,7 @@ type Settings struct {
 	CIJobCPUs          int  // ci_job_cpus
 	VMAllowTCG         bool // vm_allow_tcg
 	RegistryQuotaMB    int  // registry_quota_mb: per-repo image storage, 0 = unlimited
+	PagesEnabled       bool // pages_enabled: master switch for Pages (default off)
 }
 
 // Defaults are used for every key that is missing or unparsable.
@@ -56,6 +57,7 @@ var boolFields = []boolField{
 	{"allow_anonymous_read", func(s *Settings) *bool { return &s.AllowAnonymousRead }},
 	{"allow_anonymous_merge_requests", func(s *Settings) *bool { return &s.AllowAnonymousMRs }},
 	{"vm_allow_tcg", func(s *Settings) *bool { return &s.VMAllowTCG }},
+	{"pages_enabled", func(s *Settings) *bool { return &s.PagesEnabled }},
 }
 
 // Get loads all settings in one query; missing or out-of-range values fall back to defaults.

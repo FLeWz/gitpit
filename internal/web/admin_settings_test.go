@@ -46,6 +46,15 @@ func TestAdminSettingsAndStats(t *testing.T) {
 	if !got.AllowAnonymousRead || got.AllowAnonymousMRs || got.CIRetentionDays != 14 || got.AnonMaxOpenPerRepo != 7 || got.RegistryQuotaMB != 5 {
 		t.Fatalf("saved: %+v", got)
 	}
+	if got.PagesEnabled {
+		t.Fatal("pages_enabled must stay off unless ticked")
+	}
+	form.Set("pages_enabled", "on")
+	if c.post("/admin/settings", form); true {
+		if got, _ = settings.Get(t.Context(), pool); !got.PagesEnabled {
+			t.Fatal("pages_enabled not saved")
+		}
+	}
 	form.Set("ci_job_cpus", "abc")
 	if w := c.post("/admin/settings", form); w.Code != 422 {
 		t.Fatalf("non-numeric: %d", w.Code)

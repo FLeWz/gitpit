@@ -22,6 +22,7 @@ import (
 	"gitpit/internal/codenav"
 	"gitpit/internal/config"
 	"gitpit/internal/githttp"
+	"gitpit/internal/pages"
 	"gitpit/internal/registry"
 	"gitpit/internal/release"
 	"gitpit/internal/repo"
@@ -42,6 +43,7 @@ type Options struct {
 	ImportAllowPrivate bool // GITPIT_IMPORT_ALLOW_PRIVATE
 
 	TrustedProxies []netip.Prefix // GITPIT_TRUSTED_PROXIES
+	PagesDomain    string         // GITPIT_PAGES_DOMAIN ("" = Pages path mode only)
 }
 
 // Server is the root of the web app. Later milestones register routes on Mux
@@ -60,6 +62,7 @@ type Server struct {
 	Repos    *repo.Store
 	Codenav  *codenav.Store // symbol index + code search; main runs its worker (Codenav.Run)
 	Releases *release.Store
+	Pages    *pages.Server    // serves published sites; outermost middleware (Handler)
 	CI       *ci.Store        // set by main (needs the resolved secret); nil in tests that do not need CI
 	Registry *registry.Server // /v2/ image registry; main runs Registry.Run and wires CI.Registry
 	RepoMux  *http.ServeMux
@@ -85,6 +88,7 @@ func NewServer(pool *pgxpool.Pool, o Options) *Server {
 		Repos: &repo.Store{DB: pool, Root: o.DataDir, ImportAllowPrivate: o.ImportAllowPrivate}}
 	s.Codenav = codenav.NewStore(pool, s.Repos)
 	s.Releases = &release.Store{DB: pool, Repos: s.Repos, Root: o.DataDir}
+	s.Pages = pages.New(s.Repos, o.PagesDomain, o.BaseURL, o.TrustedProxies)
 	gh, err := githttp.New(s.Repos)
 	if err != nil {
 		panic(err) // git is a hard runtime dependency
@@ -127,12 +131,13 @@ func NewServer(pool *pgxpool.Pool, o Options) *Server {
 	s.adminSettingsRoutes()
 	s.pipelineRoutes()
 	s.packageRoutes()
+	s.pagesRoutes()
 	return s
 }
 
-// Handler is the full stack: security headers -> session/CSRF -> mux.
+// Handler is the full stack: pages (own headers, no session) -> security headers -> session/CSRF -> mux.
 func (s *Server) Handler() http.Handler {
-	return securityHeaders(s.releaseGate(auth.Middleware(s.Pool, s.secure())(s.Mux)))
+	return s.Pages.Middleware(securityHeaders(s.releaseGate(auth.Middleware(s.Pool, s.secure())(s.Mux))))
 }
 
 func (s *Server) secure() bool { return strings.HasPrefix(s.Opts.BaseURL, "https://") }

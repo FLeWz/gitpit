@@ -54,7 +54,7 @@ func TestListPagesQueryCount(t *testing.T) {
 		}
 		return qc.N() - before
 	}
-	paths := []string{"/alice/r", "/alice", "/alice/r/issues", "/alice/r/merge_requests", "/alice/r/pipelines", "/alice/r/releases"}
+	paths := []string{"/alice/r", "/alice", "/alice/r/issues", "/alice/r/merge_requests", "/alice/r/pipelines", "/alice/r/releases", "/alice/r/settings/pages"}
 	seed(0, 3)
 	small := map[string]int{}
 	for _, p := range paths {

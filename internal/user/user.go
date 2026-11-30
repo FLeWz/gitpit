@@ -59,7 +59,7 @@ var nameRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,39}$`)
 
 // reserved top-level paths: /<user> is a profile route.
 var reserved = map[string]bool{"login": true, "logout": true, "setup": true, "invite": true, "reset": true,
-	"settings": true, "admin": true, "static": true, "healthz": true, "api": true, "new": true, "explore": true, "search": true, "v2": true}
+	"settings": true, "admin": true, "static": true, "healthz": true, "api": true, "new": true, "explore": true, "search": true, "v2": true, "pages": true}
 
 // IsReserved reports whether s is a top-level route name that can't be a username.
 func IsReserved(s string) bool { return reserved[strings.ToLower(s)] }

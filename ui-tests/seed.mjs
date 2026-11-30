@@ -177,6 +177,22 @@ async function main() {
       merge_requests: 'on', issues: 'on', merge_strategy: 'merge', website: 'https://example.com/about', topics: 'go sidebar ui-test' });
     await post(admin, '/ui_admin/about/releases', { tag: 'v1.2.0', target: 'main', title: 'First sidebar release', body: 'notes' });
   }
+  // 8. Pages fixture: private repo, default branch main (README), published site on gh-pages (index, css, js, sub page, 404)
+  if (await ensureRepo(admin, 'ui_admin', 'site', 'private')) {
+    const d = mkdtempSync(join(tmpdir(), 'ui-pages-'));
+    git(d, 'init', '-q', '-b', 'main');
+    write(d, 'README.md', '# site\n\nPages fixture.\n');
+    git(d, 'add', '.'); git(d, 'commit', '-qm', 'Initial commit');
+    git(d, 'checkout', '-q', '--orphan', 'gh-pages');
+    git(d, 'rm', '-rfq', '.');
+    write(d, 'index.html', '<!doctype html><html><head><title>Pages home</title><link rel="stylesheet" href="style.css"><script src="app.js"></script></head><body><h1>Hello Pages</h1><a href="blog/">Blog</a></body></html>\n');
+    write(d, 'style.css', 'h1 { color: rgb(200, 30, 30); }\n');
+    write(d, 'app.js', "try { void document.cookie; window.__cookie = 'readable'; } catch (e) { window.__cookie = 'blocked'; }\n");
+    write(d, 'blog/index.html', '<!doctype html><title>Blog</title><h1>Blog index</h1>\n');
+    write(d, '404.html', '<!doctype html><title>Gone</title><h1>Custom not found</h1>\n');
+    git(d, 'add', '.'); git(d, 'commit', '-qm', 'Publish site');
+    push('ui_admin', 'site', 'ui_admin', d, 'main', 'gh-pages');
+  }
   console.log('seed ok: ui_admin / ui_bob, password ' + PASS);
 }
 main().catch(e => { console.error(e); process.exit(1); });

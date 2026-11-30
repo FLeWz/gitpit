@@ -11,6 +11,7 @@ A small, self-hosted git server with a GitHub-style web UI and GitLab-style CI p
 - **Issues and merge requests**: labels, assignees, markdown, inline review comments, approvals, merge / squash / rebase. Open an MR with a plain push: `git push origin HEAD:refs/for/<branch> -o topic=x -o title="..."`.
 - **Releases**: a git tag with markdown notes and uploaded files, draft/pre-release, source zip/tar.gz, `releases/latest`; CI can upload assets with `curl` and a token ([docs/RELEASES.md](docs/RELEASES.md)).
 - **Container registry**: every repo is a Docker/OCI image namespace (`docker push host/owner/repo:tag`), a Packages tab, CI variables `CI_REGISTRY*` and a `registry_push` keyword to publish an image tar from job artifacts ([docs/REGISTRY.md](docs/REGISTRY.md)).
+- **Pages** (off by default): a repo admin publishes a branch/folder as a static website, served live from git at a public URL even for private repos (path mode, or `<owner>.pages.example.com` with `GITPIT_PAGES_DOMAIN`) ([docs/PAGES.md](docs/PAGES.md)).
 - **Anonymous merge requests** (off by default): people without an account send a change with only `git push`, with edit token, limits and a moderation queue.
 - **CI/CD**: `.gitpit-ci.yml` (GitLab-compatible subset), stages, `needs`, rules, artifacts, cache, services, manual jobs. Docker and QEMU/KVM executors, built-in runner or remote `gitpit-runner`, live logs. The supported keywords are documented at the bottom of every repo's **Pipelines** tab.
 - **Users**: invite-only, admin/user roles, personal access tokens, SSH keys. Git over HTTPS accepts an access token or your account password; git over SSH is built in.
@@ -69,6 +70,7 @@ Layout: `cmd/gitpit` (server), `cmd/gitpit-runner` (remote runner), `internal/*`
 
 - [docs/DESIGN-IDEA.md](docs/DESIGN-IDEA.md): the spec and decisions
 - [docs/DEPLOY.md](docs/DEPLOY.md): deployment, proxy, Docker socket
+- [docs/PAGES.md](docs/PAGES.md): Pages (static sites), URL modes, wildcard DNS/TLS, security notes
 - [docs/REGISTRY.md](docs/REGISTRY.md): container registry, CI recipes, proxy settings
 - [docs/UI.md](docs/UI.md): UI conventions and testing
 - [docs/RUNNER-PROTOCOL.md](docs/RUNNER-PROTOCOL.md), [docs/VM-IMAGES.md](docs/VM-IMAGES.md): runners and VM images

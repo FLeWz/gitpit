@@ -125,6 +125,7 @@ Never write state outside `GITPIT_DATA_DIR` and Postgres. The system must be ful
 | `GITPIT_RUNNER_CONCURRENCY` | `2` | Parallel jobs for built-in runner |
 | `GITPIT_DOCKER_HOST` | `unix:///var/run/docker.sock` | Docker endpoint |
 | `GITPIT_VM_ENABLED` | `false` | Needs `/dev/kvm` |
+| `GITPIT_PAGES_DOMAIN` | *(empty)* | Pages host mode: with `pages.example.com`, published sites are also served at `https://<owner>.pages.example.com/<repo>/`. Needs wildcard DNS + TLS; must differ from the `GITPIT_BASE_URL` host. Empty = path mode only (`/pages/<owner>/<repo>/`). See `docs/PAGES.md` |
 | `GITPIT_IMPORT_ALLOW_PRIVATE` | `false` | `true` lets repo import from URL reach private/loopback/link-local hosts and any port (self-hosting on a LAN). Default blocks them (SSRF) |
 | `GITPIT_LOG_LEVEL` | `info` | |
 | `GITPIT_TRUSTED_PROXIES` | empty | Comma-separated CIDRs/IPs of reverse proxies. Only from these TCP peers are `X-Forwarded-For` (right-most untrusted hop) / `X-Real-IP` used as client IP for rate limits, anonymous-MR per-IP limits and session IPs; IPv6 is keyed by /64 |
@@ -274,6 +275,7 @@ Style: clean, GitHub-like layout, light + dark (Primer `data-color-mode="auto"`,
 | `/<user>/<repo>/jobs/<id>` | Live log (SSE), retry, cancel, artifacts download |
 | `/search?q=&type=&repo=&page=` | Global search (header box, `/` focuses): repos, code, symbols, issues, MRs, users; qualifiers `repo:o/n user: type: is:`; every repo-bound row filtered in SQL like `repo.Can(Read)`; anonymous rate-limited per IP, blocked unless `allow_anonymous_read`. `search` is a reserved username |
 | `/<user>/<repo>/search?q=` | Code search (Postgres full-text + trigram) + symbol search |
+| `/pages/<owner>/<repo>/<path>` | **Pages** (instance switch `pages_enabled` + repo opt-in): static files served live from the configured branch/folder, public, no login/cookies, own security headers (§13). Host mode `<owner>.<GITPIT_PAGES_DOMAIN>/<repo>/<path>`. `pages` is a reserved top-level name. Settings: `/<user>/<repo>/settings/pages` (repo admin). Docs: `docs/PAGES.md` |
 | `/<user>/<repo>/settings` | General, collaborators, CI variables (masked/protected), runners, danger zone |
 | `/settings/*` | Profile, password, SSH keys, PATs, sessions |
 | `/admin/*` | Users, invites, runners, instance settings, system stats |
@@ -445,6 +447,7 @@ type Executor interface {
 - Anonymous git push: only through the `refs/for/*` hook path, only when both switches are on (§8.2). Any other ref → reject. Edit tokens stored hashed.
 - All SQL uses `$1` placeholders. Never build SQL with string concat from input.
 - Security headers: CSP (self + inline styles from chroma only), `X-Content-Type-Options`, `Referrer-Policy`, frame-deny.
+- **Pages** (`internal/pages`) serve user-controlled HTML/JS and are mounted OUTSIDE the session/CSRF/app-header stack: no cookie is read or set. Path mode (same origin as the app) sends `Content-Security-Policy: sandbox allow-scripts ...` WITHOUT `allow-same-origin` (opaque origin: cannot read the session or call the app as the viewer); host mode relies on a separate origin. Session cookies are host-only (no `Domain`). Pages hosts never reach app routes. Only the configured folder is reachable; symlinks/submodules, dotfiles (except `.well-known/`) and `..` are refused. Residual risk of path mode and the host-mode recommendation: `docs/PAGES.md`.
 - Raw file endpoint served with `Content-Type: text/plain` for non-images and `Content-Disposition` for HTML/SVG to prevent XSS.
 ---
  

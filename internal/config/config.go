@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -26,7 +27,8 @@ type Config struct {
 	RunnerConcur       int
 	DockerHost         string
 	VMEnabled          bool
-	ImportAllowPrivate bool // GITPIT_IMPORT_ALLOW_PRIVATE
+	ImportAllowPrivate bool   // GITPIT_IMPORT_ALLOW_PRIVATE
+	PagesDomain        string // GITPIT_PAGES_DOMAIN: Pages host mode <owner>.<domain>; "" = path mode only
 	LogLevel           slog.Level
 
 	TrustedProxies []netip.Prefix // GITPIT_TRUSTED_PROXIES; forwarding headers are honoured only from these peers
@@ -87,9 +89,16 @@ func Load(lookup func(string) (string, bool)) (*Config, error) {
 	if err != nil || u.Host == "" {
 		return nil, fmt.Errorf("GITPIT_BASE_URL %q is not a valid URL", c.BaseURL)
 	}
+	if c.PagesDomain = strings.ToLower(strings.Trim(str("GITPIT_PAGES_DOMAIN", ""), ".")); c.PagesDomain != "" {
+		if !domainRe.MatchString(c.PagesDomain) || c.PagesDomain == u.Hostname() {
+			return nil, fmt.Errorf("GITPIT_PAGES_DOMAIN %q must be a bare host name (no scheme/port) different from the GITPIT_BASE_URL host", c.PagesDomain)
+		}
+	}
 	c.SSHHost = str("GITPIT_SSH_HOST", u.Hostname())
 	return c, nil
 }
+
+var domainRe = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
 
 func FromEnv() (*Config, error) { return Load(os.LookupEnv) }
 

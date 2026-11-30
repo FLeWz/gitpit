@@ -16,5 +16,6 @@ Missing or invalid values fall back to the default.
 | `ci_job_cpus` | CIJobCPUs | 2 | 1..256 (job payload `cpus`, read per claimed job) |
 | `registry_quota_mb` | RegistryQuotaMB | 0 | 0..1073741824 (0 = unlimited; image bytes linked to one repo, checked on push) |
 | `vm_allow_tcg` | VMAllowTCG | false | read once at server start by the built-in VM executor (restart to apply) |
+| `pages_enabled` | PagesEnabled | false | master switch for Pages (docs/PAGES.md); off = `/pages/...` and the pages domain answer 404; read on every request, effective at once |
 
 Internal keys (not edited here): `secret`.

@@ -14,8 +14,11 @@ func TestRoundtripAndValidation(t *testing.T) {
 	if err != nil || got != Defaults() {
 		t.Fatalf("defaults: %+v %v", got, err)
 	}
+	if got.PagesEnabled {
+		t.Fatal("pages_enabled must default to off")
+	}
 	in := Defaults()
-	in.AllowAnonymousMRs, in.VMAllowTCG, in.CIRetentionDays, in.CIJobCPUs, in.RegistryQuotaMB = true, true, 30, 4, 500
+	in.AllowAnonymousMRs, in.VMAllowTCG, in.CIRetentionDays, in.CIJobCPUs, in.RegistryQuotaMB, in.PagesEnabled = true, true, 30, 4, 500, true
 	if err := Save(ctx, pool, in); err != nil {
 		t.Fatal(err)
 	}
